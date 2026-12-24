@@ -1,0 +1,2541 @@
+cik,ticker,sic,industry
+1750,AIR,3720,Aircraft
+1800,ABT,2834,Pharmaceutical Products
+2488,AMD,3674,Electronic Equipment
+2969,APD,2810,Chemicals
+3197,CECO,3564,Machinery
+3453,MATX,4400,Transportation
+3499,ALX,6798,Trading
+3570,LNG,4924,Utilities
+4127,SWKS,3674,Electronic Equipment
+4281,HWM,3350,Steel Works Etc
+4457,UHAL-B,7510,Personal Services
+4904,AEP,4911,Utilities
+4962,AXP,6199,Banking
+4977,AFL,6321,Insurance
+5272,AIG,6331,Insurance
+5513,UNM,6321,Insurance
+6201,AAL,4512,Transportation
+6281,ADI,3674,Electronic Equipment
+6845,APOG,3231,Consumer Goods
+6951,AMAT,3674,Electronic Equipment
+6955,EPAC,3590,Machinery
+7084,ADM,2070,Food Products
+7431,AWI,3089,Rubber and Plastic Products
+7536,ARW,5065,Wholesale
+7789,ASB,6022,Banking
+8063,ATRO,3728,Aircraft
+8670,ADP,7374,Business Services
+8818,AVY,2670,Business Supplies
+8858,AVT,5065,Wholesale
+8947,AZZ,3470,Fabricated Products
+9092,BMI,3824,Measuring and Control Equipment
+9326,BCPC,2800,Chemicals
+9389,BALL,3411,Shipping Containers
+10456,BAX,3841,Medical Equipment
+10795,BDX,3841,Medical Equipment
+11544,WRB,6331,Insurance
+12208,BIO,3826,Measuring and Control Equipment
+12659,HRB,7200,Personal Services
+12927,BA,3721,Aircraft
+14272,BMY,2834,Pharmaceutical Products
+14693,BF-B,2080,Beer & Liquor
+14707,CAL,3140,Apparel
+14930,BC,3510,Machinery
+15615,MTZ,1623,Construction
+16040,CBT,2890,Chemicals
+16058,CACI,7373,Computer Software
+16160,CALM,200,Agriculture
+16732,CPB,2000,Food Products
+16918,STZ,2080,Beer & Liquor
+17843,CRS,3312,Steel Works Etc
+18230,CAT,3531,Machinery
+18498,GCO,5661,Retail
+18926,LUMN,4813,Communication
+19584,CHE,8082,Healthcare
+19617,JPM,6021,Banking
+19745,CPK,4923,Utilities
+20212,CHDN,7948,Entertainment
+20286,CINF,6331,Insurance
+21076,CLX,2842,Consumer Goods
+21175,CNA,6331,Insurance
+21344,KO,2080,Beer & Liquor
+21535,COHU,3825,Measuring and Control Equipment
+21665,CL,2844,Consumer Goods
+22356,CBSH,6022,Banking
+22444,CMC,3312,Steel Works Etc
+23194,CRK,1311,Petroleum and Natural Gas
+23217,CAG,2000,Food Products
+23795,CTO,6798,Trading
+24545,TAP,2082,Beer & Liquor
+24741,GLW,3357,Steel Works Etc
+25232,CUZ,6798,Trading
+25445,CXT,3490,Construction Materials
+26058,CTS,3672,Electronic Equipment
+26172,CMI,3510,Machinery
+26324,CW,3590,Machinery
+26780,DAN,3714,Automobiles and Trucks
+27419,TGT,5331,Retail
+27904,DAL,4512,Transportation
+27996,DLX,2780,Printing and Publishing
+28823,DBD,3578,Computers
+28917,DDS,5311,Retail
+29002,DIOD,3674,Electronic Equipment
+29534,DG,5331,Retail
+29644,DCI,3564,Machinery
+29905,DOV,3530,Machinery
+29989,OMC,7311,Business Services
+30305,DCO,3728,Aircraft
+30625,FLS,3561,Machinery
+30697,WEN,5810,"Restaurants, Hotels, Motels"
+31235,KODK,3861,Consumer Goods
+31462,ECL,2840,Consumer Goods
+31791,RVTY,3826,Measuring and Control Equipment
+32604,EMR,3600,Electrical Equipment
+33002,EBF,2761,Business Supplies
+33185,EFX,7320,Business Services
+33213,EQT,1311,Petroleum and Natural Gas
+34088,XOM,2911,Petroleum and Natural Gas
+34782,SRCE,6022,Banking
+34903,FRT,6798,Trading
+35527,FITB,6022,Banking
+36029,FFIN,6022,Banking
+36104,USB,6021,Banking
+36146,TRMK,6021,Banking
+36270,MTB,6022,Banking
+36377,FHB,6022,Banking
+36966,FHN,6021,Banking
+37785,FMC,2800,Chemicals
+37808,FNB,6021,Banking
+37996,F,3711,Automobiles and Trucks
+38725,FELE,3621,Electrical Equipment
+38777,BEN,6282,Trading
+39020,FEIM,3825,Measuring and Control Equipment
+39263,CFR,6021,Banking
+39311,IBCP,6022,Banking
+39368,FUL,2891,Chemicals
+39911,GAP,5651,Retail
+40211,GATX,4700,Transportation
+40533,GD,3730,"Shipbuilding, Railroad Equipment"
+40545,GE,3600,Electrical Equipment
+40704,GIS,2040,Food Products
+40729,ALLY,6022,Banking
+40987,GPC,5013,Wholesale
+42582,GT,3011,Automobiles and Trucks
+42682,GRC,3561,Machinery
+42888,GGG,3561,Machinery
+43196,GTN,4833,Communication
+43920,GEF-B,3412,Shipping Containers
+45012,HAL,1389,Petroleum and Natural Gas
+45876,NVRI,8900,Business Services
+46080,HAS,3944,Recreation
+46129,ALNT,3825,Measuring and Control Equipment
+46195,BOH,6022,Banking
+46250,HWKN,5160,Wholesale
+46619,HEI,3724,Aircraft
+46765,HP,1381,Petroleum and Natural Gas
+47111,HSY,2060,Food Products
+47217,HPQ,3570,Computers
+48287,HNI,2522,Business Supplies
+48465,HRL,2011,Food Products
+48898,HUBB,3670,Electronic Equipment
+49071,HUM,6324,Insurance
+49196,HBAN,6021,Banking
+49600,EGP,6798,Trading
+49754,DIN,5812,"Restaurants, Hotels, Motels"
+49826,ITW,3560,Machinery
+50493,IMKTA,5411,Retail
+50725,GFF,3442,Construction Materials
+50863,INTC,3674,Electronic Equipment
+51143,IBM,3570,Computers
+51253,IFF,2860,Chemicals
+51434,IP,2621,Business Supplies
+52827,RYN,6798,Trading
+52988,J,1600,Construction
+55135,KELYA,7363,Business Services
+55242,KMT,3541,Machinery
+55785,KMB,2670,Business Supplies
+56047,KEX,4400,Transportation
+56679,KFY,7361,Business Services
+56873,KR,5411,Retail
+56978,KLIC,3674,Electronic Equipment
+57131,LZB,2510,Consumer Goods
+57515,MZTI,2030,Food Products
+59478,LLY,2834,Pharmaceutical Products
+59527,LECO,3540,Machinery
+59558,LNC,6311,Insurance
+60086,L,6331,Insurance
+60519,LPX,2400,Construction Materials
+60667,LOW,5211,Retail
+60714,LXU,2810,Chemicals
+61986,MTW,3531,Machinery
+62234,MCS,7830,Entertainment
+62709,MRSH,6411,Insurance
+62996,MAS,3430,Construction Materials
+63276,MAT,3942,Recreation
+63296,MATW,3360,Steel Works Etc
+63754,MKC,2090,Food Products
+63908,MCD,5812,"Restaurants, Hotels, Motels"
+64040,SPGI,7320,Business Services
+64803,CVS,5912,Retail
+64996,MCY,6331,Insurance
+65270,MEI,3678,Electronic Equipment
+65984,ETR,4911,Utilities
+66004,MSEX,4941,Utilities
+66382,MLKN,2520,Business Supplies
+66570,MSA,3842,Medical Equipment
+66740,MMM,3841,Medical Equipment
+67215,DY,1623,Construction
+67347,MOD,3585,Machinery
+67716,MDU,4924,Utilities
+67887,MOG-A,3590,Machinery
+68505,MSI,3663,Electronic Equipment
+69488,MYE,3089,Rubber and Plastic Products
+69633,NSSC,3669,Electronic Equipment
+69891,FIZZ,2086,Candy & Soda
+70145,NFG,4924,Utilities
+70318,THC,8062,Healthcare
+70487,NRC,8731,Business Services
+70858,BAC,6021,Banking
+70866,VYX,3578,Computers
+71691,NYT,2711,Printing and Publishing
+71829,NPKI,7350,Business Services
+72331,NDSN,3569,Machinery
+72573,MOV,3873,Consumer Goods
+72741,ES,4911,Utilities
+72903,XEL,4931,Utilities
+72971,WFC,6021,Banking
+73124,NTRS,6022,Banking
+73309,NUE,3312,Steel Works Etc
+73756,OII,1389,Petroleum and Natural Gas
+74046,ODC,3990,Other
+74208,UDR,6798,Trading
+74260,ORI,6351,Insurance
+74303,OLN,2800,Chemicals
+75252,ACH,5047,Wholesale
+75288,OXM,2320,Apparel
+75362,PCAR,3711,Automobiles and Trucks
+75677,PKG,2650,Shipping Containers
+76267,PKE,3728,Aircraft
+76334,PH,3490,Construction Materials
+76605,PATK,3714,Automobiles and Trucks
+77360,PNR,3550,Machinery
+77476,PEP,2080,Beer & Liquor
+77543,TPC,1540,Construction
+78003,PFE,2834,Pharmaceutical Products
+78128,WTRG,4941,Utilities
+78239,PVH,2320,Apparel
+78749,AGYS,7373,Computer Software
+78814,PBI,3579,Computers
+78890,BCO,4731,Transportation
+79282,BRO,6411,Insurance
+79879,PPG,2851,Chemicals
+80035,PLPC,1623,Construction
+80172,NPK,3480,Defense
+80420,POWL,3613,Electrical Equipment
+80424,PG,2840,Consumer Goods
+80661,PGR,6331,Insurance
+81362,KWR,2990,Petroleum and Natural Gas
+82020,USLM,1400,Non-Metallic and Industrial Metal Mining
+82811,RRX,3569,Machinery
+84246,RLI,6331,Insurance
+84748,ROG,2821,Chemicals
+84839,ROL,7340,Business Services
+85535,RGLD,6795,Trading
+85961,R,7510,Personal Services
+86312,TRV,6331,Insurance
+87347,SLB,1389,Petroleum and Natural Gas
+88121,SEB,5150,Wholesale
+88205,SPXC,3540,Machinery
+88941,SMTC,3674,Electronic Equipment
+88948,SENEA,2033,Food Products
+89089,SCI,7200,Personal Services
+89439,MLI,3350,Steel Works Etc
+89800,SHW,5200,Retail
+90498,SFNC,6021,Banking
+90896,SKY,2451,Construction Materials
+91142,AOS,3630,Consumer Goods
+91388,SFD,2011,Food Products
+91419,SJM,2033,Food Products
+91440,SNA,3420,Construction Materials
+91576,KEY,6021,Banking
+91767,SON,2650,Shipping Containers
+92122,SO,4911,Utilities
+92230,TFC,6021,Banking
+92380,LUV,4512,Transportation
+93389,SMP,3714,Automobiles and Trucks
+93410,CVX,2911,Petroleum and Natural Gas
+93556,SWK,3420,Construction Materials
+93751,STT,6022,Banking
+94049,SCL,2840,Consumer Goods
+94344,STC,6361,Insurance
+95029,RGR,3480,Defense
+96021,SYY,5140,Wholesale
+96223,JEF,6211,Trading
+96869,TRC,6500,Real Estate
+96943,TFX,3841,Medical Equipment
+97134,TNC,3580,Machinery
+97210,TER,3825,Measuring and Control Equipment
+97216,TEX,3537,Automobiles and Trucks
+97476,TXN,3674,Electronic Equipment
+97745,TMO,3829,Measuring and Control Equipment
+98222,TDW,4400,Transportation
+98362,TKR,3562,Machinery
+99302,TRNS,3825,Measuring and Control Equipment
+99780,TRN,3743,"Shipbuilding, Railroad Equipment"
+100493,TSN,2015,Food Products
+100517,UAL,4512,Transportation
+100591,AGX,1700,Construction
+100885,UNP,4011,Transportation
+101199,UFCS,6331,Insurance
+101382,UMBF,6021,Banking
+101538,UAMY,3330,Steel Works Etc
+101829,RTX,3724,Aircraft
+102037,UVV,5150,Wholesale
+102212,UVSP,6022,Banking
+102729,VMI,3440,Construction Materials
+102752,VSEC,8711,Business Services
+103145,VECO,3559,Machinery
+103379,VFC,2320,Apparel
+103730,VSH,3670,Electronic Equipment
+104169,WMT,5331,Retail
+104889,GHC,8200,Personal Services
+104918,AVA,4931,Utilities
+105016,WSO,5070,Wholesale
+105132,WDFC,2890,Chemicals
+105418,WMK,5411,Retail
+105634,EME,1731,Construction
+105770,WST,3841,Medical Equipment
+106040,WDC,3572,Computers
+106535,WY,6798,Trading
+106640,WHR,3630,Consumer Goods
+107140,WLY,2731,Printing and Publishing
+107263,WMB,4922,Utilities
+107687,WGO,3716,Automobiles and Trucks
+108312,WWD,3620,Electrical Equipment
+108385,WRLD,6141,Banking
+108516,WOR,3310,Steel Works Etc
+108985,YORW,4941,Utilities
+109177,SPB,3690,Electrical Equipment
+109198,TJX,5651,Retail
+109380,ZION,6021,Banking
+109563,AIT,5080,Wholesale
+110471,WWW,3140,Apparel
+110621,RPM,2851,Chemicals
+200406,JNJ,2834,Pharmaceutical Products
+202058,LHX,3812,Electronic Equipment
+203596,WSBC,6021,Banking
+215466,CDE,1040,Precious Metals
+216085,HVT,5712,Retail
+216228,ITT,3561,Machinery
+217346,TXT,3720,Aircraft
+230557,SIGI,6331,Insurance
+275880,PSN,7373,Computer Software
+277135,GWW,5000,Wholesale
+277509,FSS,3711,Automobiles and Trucks
+277948,CSX,4011,Transportation
+278166,CVCO,2451,Construction Materials
+310142,SXT,2860,Chemicals
+310158,MRK,2834,Pharmaceutical Products
+310354,SXI,3580,Machinery
+310764,SYK,3841,Medical Equipment
+311094,WABC,6021,Banking
+313143,HAE,3841,Medical Equipment
+313616,DHR,3823,Measuring and Control Equipment
+313927,CHD,2840,Consumer Goods
+314203,MUX,1040,Precious Metals
+314489,BUSE,6022,Banking
+314808,VAL,1381,Petroleum and Natural Gas
+315189,DE,3523,Machinery
+315213,RHI,7363,Business Services
+315293,AON,6411,Insurance
+315709,IBOC,6022,Banking
+315852,RRC,1311,Petroleum and Natural Gas
+316709,SCHW,6211,Trading
+317540,COKE,2086,Candy & Soda
+317788,APPS,6794,Trading
+318154,AMGN,2836,Pharmaceutical Products
+318300,PEBO,6022,Banking
+319201,KLAC,3827,Measuring and Control Equipment
+320187,NKE,3021,Apparel
+320193,AAPL,3571,Computers
+320335,GL,6311,Insurance
+350698,AN,5500,Retail
+350852,CTBI,6022,Banking
+350894,SEIC,6211,Trading
+351569,ABCB,6022,Banking
+352541,LNT,4931,Utilities
+352915,UHS,8062,Healthcare
+354190,AJG,6411,Insurance
+354647,CVBF,6022,Banking
+354707,HE,4911,Utilities
+354950,HD,5211,Retail
+354963,SHEN,4813,Communication
+355811,GNTX,3714,Automobiles and Trucks
+356171,TCBK,6022,Banking
+356309,NJR,4924,Utilities
+357173,OSBC,6022,Banking
+357294,HOV,1531,Construction
+357301,TRST,6022,Banking
+700564,FULT,6021,Banking
+700565,FMBH,6022,Banking
+700923,MYRG,1623,Construction
+701347,CPF,6022,Banking
+701985,BBWI,5990,Retail
+702165,NSC,4011,Transportation
+703351,EAT,5812,"Restaurants, Hotels, Motels"
+703604,DSGR,5080,Wholesale
+704532,ONTO,3829,Measuring and Control Equipment
+705432,SBSI,6022,Banking
+706129,HBNC,6022,Banking
+706698,UTMD,3841,Medical Equipment
+707179,ONB,6021,Banking
+707549,LRCX,3559,Machinery
+708781,CASS,7389,Business Services
+708821,PAR,3578,Computers
+708955,FFBC,6021,Banking
+709337,FMNB,6022,Banking
+711377,NEOG,2835,Pharmaceutical Products
+711404,COO,3851,Medical Equipment
+711669,CBAN,6022,Banking
+712034,ACCO,2780,Printing and Publishing
+712534,FRME,6021,Banking
+712537,FCF,6021,Banking
+712770,OLP,6798,Trading
+712771,CNOB,6022,Banking
+713676,PNC,6021,Banking
+714310,VLY,6021,Banking
+714395,GABC,6022,Banking
+714562,THFF,6022,Banking
+715072,RNST,6022,Banking
+715579,ACNB,6022,Banking
+715787,TILE,2273,Textiles
+715957,D,4911,Utilities
+716314,GHM,3560,Machinery
+717423,MUR,1311,Petroleum and Natural Gas
+717538,AROW,6021,Banking
+717605,HXL,2821,Chemicals
+717954,UNF,7200,Personal Services
+718937,STAA,3851,Medical Equipment
+719220,STBA,6022,Banking
+719413,HL,1400,Non-Metallic and Industrial Metal Mining
+719955,WSM,5700,Retail
+720005,RJF,6211,Trading
+720672,SF,6211,Trading
+720858,ITIC,6361,Insurance
+721371,CAH,5122,Wholesale
+721994,LKFN,6022,Banking
+723125,MU,3674,Electronic Equipment
+723188,CBU,6021,Banking
+723254,CTAS,2320,Apparel
+723531,PAYX,8700,Business Services
+723612,CAR,7510,Personal Services
+724004,MLAB,3823,Measuring and Control Equipment
+724910,NVEC,3674,Electronic Equipment
+726601,CCBG,6022,Banking
+726728,O,6798,Trading
+726854,CHCO,6021,Banking
+726958,CASY,5500,Retail
+728387,CATX,2834,Pharmaceutical Products
+728535,JBHT,4213,Transportation
+729580,BELFB,3677,Electronic Equipment
+729986,UBSI,6022,Banking
+730263,THO,3716,Automobiles and Trucks
+730272,RGEN,2836,Pharmaceutical Products
+730464,CVSA,8200,Personal Services
+730708,SBCF,6022,Banking
+731012,HCSG,8050,Healthcare
+731766,UNH,6324,Insurance
+731802,ATO,4924,Utilities
+732712,VZ,4813,Communication
+732717,T,4813,Communication
+733269,RAMP,7374,Business Services
+736772,CCNE,6022,Banking
+737468,WASH,6022,Banking
+737758,TTC,3524,Machinery
+739421,CZFS,6022,Banking
+740260,VTR,6798,Trading
+742278,RES,1389,Petroleum and Natural Gas
+743367,BHB,6022,Banking
+744187,REX,2860,Chemicals
+744218,CLDX,2835,Pharmaceutical Products
+745308,JOE,6552,Real Estate
+745732,ROST,5651,Retail
+746515,EXPD,4731,Transportation
+746838,UIS,7373,Computer Software
+748268,RCAT,7372,Computer Software
+749251,IT,8741,Business Services
+750577,HWC,6022,Banking
+750686,CAC,6021,Banking
+751364,NNN,6798,Trading
+751978,VICR,3679,Electronic Equipment
+752642,UMH,6798,Trading
+752714,MGRC,7359,Business Services
+753308,NEE,4911,Utilities
+755001,UTL,4931,Utilities
+759944,CFG,6022,Banking
+760498,BANF,6021,Banking
+763532,LYTS,3640,Electrical Equipment
+763744,LCII,3714,Automobiles and Trucks
+763901,BPOP,6022,Banking
+764038,SSB,6022,Banking
+764065,CLF,1000,Non-Metallic and Industrial Metal Mining
+764180,MO,2111,Tobacco Products
+764401,IIIN,3310,Steel Works Etc
+764478,BBY,5731,Retail
+764622,PNW,4911,Utilities
+765207,FNLC,6021,Banking
+765880,DOC,6798,Trading
+766011,CMCL,1040,Precious Metals
+766421,ALK,4512,Transportation
+766704,WELL,6798,Trading
+766829,HTO,4941,Utilities
+768899,TBI,7363,Business Services
+769397,ADSK,7372,Computer Software
+769520,MIDD,3580,Machinery
+771266,KOPN,3674,Electronic Equipment
+771497,ABM,7340,Business Services
+772406,CRUS,3674,Electronic Equipment
+773840,HON,3724,Aircraft
+775158,OSK,3711,Automobiles and Trucks
+775215,HBT,6022,Banking
+776867,WTM,6331,Insurance
+776901,INDB,6022,Banking
+779152,JKHY,7373,Computer Software
+780571,ITRI,3825,Measuring and Control Equipment
+783325,WEC,4931,Utilities
+783412,DJCO,2711,Printing and Publishing
+784199,AORT,3841,Medical Equipment
+784977,POR,4911,Utilities
+785161,EHC,8060,Healthcare
+785786,PLXS,3672,Electronic Equipment
+785956,JJSF,2052,Food Products
+788329,JOUT,3949,Recreation
+788784,PEG,4931,Utilities
+788965,HNRG,4911,Utilities
+789019,MSFT,7372,Computer Software
+789460,WKC,5172,Wholesale
+789570,MGM,7011,"Restaurants, Hotels, Motels"
+790051,CSL,3060,Rubber and Plastic Products
+790359,NBTB,6021,Banking
+790526,RDNT,8071,Healthcare
+790816,BDN,6798,Trading
+792966,FMAO,6035,Banking
+792987,ASTE,3531,Machinery
+793074,WERN,4213,Transportation
+793733,SKYW,4512,Transportation
+793952,HOG,3751,Consumer Goods
+794170,TOL,1531,Construction
+794367,M,5311,Retail
+795266,KBH,1531,Construction
+795403,WTS,3490,Construction Materials
+796343,ADBE,7372,Computer Software
+796505,CLFD,3661,Electronic Equipment
+797468,OXY,1311,Petroleum and Natural Gas
+797721,VSAT,4899,Communication
+798354,FISV,7389,Business Services
+798359,CSR,6798,Trading
+798783,UHT,6798,Trading
+798941,FCNCA,6022,Banking
+799167,MRTN,4213,Transportation
+799233,HTLD,4213,Transportation
+799292,MHO,1531,Construction
+800457,DGICA,6331,Insurance
+802481,PPC,2015,Food Products
+803164,COFS,6022,Banking
+804328,QCOM,3663,Electronic Equipment
+805676,PRK,6021,Banking
+805928,AXGN,3845,Medical Equipment
+807863,MITK,3577,Computers
+807882,JACK,5812,"Restaurants, Hotels, Motels"
+808439,TATT,3724,Aircraft
+810136,PLAB,3674,Electronic Equipment
+810958,CZNC,6022,Banking
+811156,CMS,4931,Utilities
+811589,FBNC,6022,Banking
+811596,KALU,3350,Steel Works Etc
+812011,MTN,7990,Entertainment
+812074,OI,3221,Shipping Containers
+813672,CDNS,7372,Computer Software
+814453,NWL,3089,Rubber and Plastic Products
+814547,FICO,7389,Business Services
+814585,MBI,6351,Insurance
+815097,CCL,4400,Transportation
+815556,FAST,5200,Retail
+816761,TDC,7372,Computer Software
+816956,CNMD,3845,Medical Equipment
+817720,SYNA,3674,Electronic Equipment
+818033,HRTX,2834,Pharmaceutical Products
+818479,XRAY,3843,Medical Equipment
+819793,AIN,2221,Textiles
+820027,AMP,6282,Trading
+820313,APH,3678,Electronic Equipment
+820318,COHR,3827,Measuring and Control Equipment
+821002,GIII,2300,Apparel
+821026,ANDE,5150,Wholesale
+821189,EOG,1311,Petroleum and Natural Gas
+821483,PARR,1311,Petroleum and Natural Gas
+822416,PHM,1531,Construction
+822663,IPAR,2844,Consumer Goods
+822818,CLH,4955,Almost Nothing
+823768,WM,4953,Almost Nothing
+824142,AAON,3585,Machinery
+825542,SMG,2870,Chemicals
+826154,ORRF,6022,Banking
+826675,DX,6798,Trading
+827052,EIX,4911,Utilities
+827054,MCHP,3674,Electronic Equipment
+827876,CLSK,6199,Banking
+828944,WSFS,6021,Banking
+829224,SBUX,5810,"Restaurants, Hotels, Motels"
+831001,C,6021,Banking
+831259,FCX,1000,Non-Metallic and Industrial Metal Mining
+831641,TTEK,8711,Business Services
+832101,IEX,3561,Machinery
+832428,SSP,4833,Communication
+832988,SIG,5944,Retail
+833079,MTH,1531,Construction
+833444,JCI,3585,Machinery
+833640,POWI,3674,Electronic Equipment
+835011,MGPI,5180,Wholesale
+835324,SYBT,6022,Banking
+836157,LNN,3523,Machinery
+837465,CALY,3949,Recreation
+840489,FCFS,5900,Retail
+842023,TECH,2836,Pharmaceutical Products
+842162,LEA,3714,Automobiles and Trucks
+842633,TRS,3460,Fabricated Products
+844059,FRPH,6500,Real Estate
+844965,TTI,1311,Petroleum and Natural Gas
+845877,AGM,6111,Banking
+846617,DCOM,6021,Banking
+849395,CRH,3241,Construction Materials
+849399,GEN,7372,Computer Software
+849869,SLGN,3411,Shipping Containers
+850141,HMN,6331,Insurance
+850429,TG,3350,Steel Works Etc
+851205,CGNX,3823,Measuring and Control Equipment
+851310,HLIT,3663,Electronic Equipment
+851520,EXPO,8742,Business Services
+851968,MHK,2273,Textiles
+853816,LSTR,4213,Transportation
+854560,GSBC,6022,Banking
+854775,DGII,3576,Computers
+855658,LSCC,3674,Electronic Equipment
+856982,MMSI,3841,Medical Equipment
+857005,PTC,7372,Computer Software
+857855,UCB,6022,Banking
+858877,CSCO,3576,Computers
+859070,FCBC,6022,Banking
+860413,FIBK,6022,Banking
+860546,CDP,6798,Trading
+860730,HCA,8062,Healthcare
+860731,TYL,7372,Computer Software
+860748,KMPR,6331,Insurance
+861459,GVA,1600,Construction
+861842,CATY,6022,Banking
+861884,RS,5051,Wholesale
+862831,FISI,6021,Banking
+863436,BHE,3672,Electronic Equipment
+864749,TRMB,3829,Measuring and Control Equipment
+865752,MNST,2086,Candy & Soda
+866291,ALGM,3674,Electronic Equipment
+866374,FLEX,3672,Electronic Equipment
+866706,ESE,3669,Electronic Equipment
+866729,SCHL,2731,Printing and Publishing
+866787,AZO,5531,Retail
+868671,GBCI,6022,Banking
+868780,DORM,3714,Automobiles and Trucks
+868857,ACM,8711,Business Services
+871763,MAN,7363,Business Services
+872589,REGN,2834,Pharmaceutical Products
+873303,SRPT,2834,Pharmaceutical Products
+873860,ONIT,6162,Banking
+874015,IONS,2834,Pharmaceutical Products
+874238,STRL,1600,Construction
+874499,GPOR,1311,Petroleum and Natural Gas
+874501,OSG,6351,Insurance
+874716,IDXX,2835,Pharmaceutical Products
+874761,AES,4991,Almost Nothing
+874766,HIG,6331,Insurance
+874866,CRVL,6411,Insurance
+875045,BIIB,2836,Pharmaceutical Products
+875320,VRTX,2834,Pharmaceutical Products
+875357,BOKF,6021,Banking
+876167,PRGS,7372,Computer Software
+876427,MNRO,7500,Personal Services
+876437,MTG,6351,Insurance
+876883,STGW,7311,Business Services
+877212,ZBRA,3560,Machinery
+877860,NHI,6798,Trading
+878927,ODFL,4213,Transportation
+879101,KIM,6798,Trading
+879169,INCY,8731,Business Services
+879407,ARWR,2834,Pharmaceutical Products
+879526,WNC,3715,Automobiles and Trucks
+879585,ATNI,4813,Communication
+879635,MPB,6022,Banking
+880117,JBSS,2060,Food Products
+880266,AGCO,3523,Machinery
+880631,WT,6211,Trading
+880807,AMSC,3621,Electrical Equipment
+882095,GILD,2836,Pharmaceutical Products
+882184,DHI,1531,Construction
+882796,BCRX,2836,Pharmaceutical Products
+882835,ROP,3823,Measuring and Control Equipment
+883237,VRTS,6282,Trading
+883241,SNPS,7372,Computer Software
+883948,AUB,6022,Banking
+883984,ICUI,3841,Medical Equipment
+884144,ASUR,7373,Computer Software
+884219,PRSU,7990,Entertainment
+884614,UGI,4932,Utilities
+884624,OFIX,3841,Medical Equipment
+884887,RCL,4400,Transportation
+885245,BKE,5651,Retail
+885550,CACC,6141,Banking
+885639,KSS,5311,Retail
+885725,BSX,3841,Medical Equipment
+885978,USPH,8000,Healthcare
+886128,FCEL,3620,Electrical Equipment
+886163,LGND,2834,Pharmaceutical Products
+886206,FC,8741,Business Services
+886346,KAI,3550,Machinery
+886744,GERN,2834,Pharmaceutical Products
+886982,GS,6211,Trading
+887343,COLB,6022,Banking
+887359,VCEL,2836,Pharmaceutical Products
+887596,CAKE,5812,"Restaurants, Hotels, Motels"
+887733,CENT,5190,Wholesale
+887905,LTC,6798,Trading
+887936,FCN,8742,Business Services
+888491,OHI,6798,Trading
+889331,LFUS,3613,Electrical Equipment
+889900,PTEN,1381,Petroleum and Natural Gas
+889971,LPTH,3674,Electronic Equipment
+890541,BLX,6029,Banking
+890564,EFOR,7363,Business Services
+890926,RDN,6351,Insurance
+891014,MTX,2810,Chemicals
+891103,MTCH,7370,Computer Software
+891166,UVE,6331,Insurance
+893538,SM,1311,Petroleum and Natural Gas
+893949,MD,8060,Healthcare
+894315,SITC,6798,Trading
+894405,ARCB,4213,Transportation
+894627,EGY,1311,Petroleum and Natural Gas
+895126,EXE,1311,Petroleum and Natural Gas
+895417,ELS,6798,Trading
+895419,WOLF,3674,Electronic Equipment
+895421,MS,6211,Trading
+896156,ETD,2511,Consumer Goods
+896159,CB,6331,Insurance
+896264,USNA,2833,Pharmaceutical Products
+896622,ATR,3089,Rubber and Plastic Products
+896878,INTU,7372,Computer Software
+897077,ALG,3523,Machinery
+897723,SANM,3672,Electronic Equipment
+898173,ORLY,5531,Retail
+898174,RGA,6311,Insurance
+898293,JBL,3672,Electronic Equipment
+898437,ANIK,3841,Medical Equipment
+899051,ALL,6331,Insurance
+899460,MNKD,2834,Pharmaceutical Products
+899629,AKR,6798,Trading
+899689,VNO,6798,Trading
+899715,SKT,6798,Trading
+899751,TWI,3312,Steel Works Etc
+899923,MYGN,2835,Pharmaceutical Products
+900075,CPRT,5500,Retail
+901491,PZZA,5812,"Restaurants, Hotels, Motels"
+902791,BBSI,7363,Business Services
+903129,THRM,3714,Automobiles and Trucks
+903419,ALRS,6021,Banking
+903651,INOD,7374,Business Services
+906163,NVR,1531,Construction
+906345,CPT,6798,Trading
+906465,QCRH,6022,Banking
+906553,BYD,7011,"Restaurants, Hotels, Motels"
+906709,NKTR,2834,Pharmaceutical Products
+907242,MCRI,7011,"Restaurants, Hotels, Motels"
+907254,BFS,6798,Trading
+907471,CASH,6021,Banking
+907654,ORKA,2834,Pharmaceutical Products
+908255,BWA,3714,Automobiles and Trucks
+908315,WINA,5900,Retail
+908937,SIRI,4832,Communication
+909832,COST,5331,Retail
+910073,FLG,6036,Banking
+910108,LXP,6798,Trading
+910521,DECK,3021,Apparel
+910606,REG,6798,Trading
+910612,CBL,6798,Trading
+910638,DDD,7372,Computer Software
+911177,CWST,4953,Almost Nothing
+911971,TK,4412,Transportation
+912093,VIAV,3674,Electronic Equipment
+912242,MAC,6798,Trading
+912562,ROCK,3310,Steel Works Etc
+912593,SUI,6798,Trading
+912595,MAA,6798,Trading
+912615,URBN,5651,Retail
+912728,FWRD,4731,Transportation
+912766,LAUR,8200,Personal Services
+912767,UFPI,2421,Construction Materials
+912958,TIGO,4812,Communication
+913142,BDC,3357,Steel Works Etc
+913144,RNR,6331,Insurance
+913241,SHOO,3140,Apparel
+913760,SNEX,6200,Trading
+914156,UFPT,3841,Medical Equipment
+914208,IVZ,6282,Trading
+914475,NBIX,2836,Pharmaceutical Products
+915389,EMN,2821,Chemicals
+915779,DAKT,3990,Other
+915840,BZH,1531,Construction
+915913,ALB,2821,Chemicals
+916076,MLM,1400,Non-Metallic and Industrial Metal Mining
+916365,TSCO,5200,Retail
+916540,DAR,2070,Food Products
+916789,HELE,3634,Consumer Goods
+916907,SMBC,6036,Banking
+917251,ADC,6798,Trading
+917273,RMBS,3674,Electronic Equipment
+917520,IART,3841,Medical Equipment
+918646,EXP,3241,Construction Materials
+918965,SCSC,5045,Wholesale
+919012,AEO,5651,Retail
+920148,LH,8071,Healthcare
+920371,SSD,3420,Construction Materials
+920427,UNTY,6022,Banking
+920522,ESS,6798,Trading
+920760,LEN,1520,Construction
+921082,HIW,6798,Trading
+921557,RBCAA,6022,Banking
+921582,IMAX,3861,Consumer Goods
+921638,SSRM,6795,Trading
+921738,PENN,7011,"Restaurants, Hotels, Motels"
+921825,FR,6798,Trading
+922224,PPL,4911,Utilities
+923120,GBX,3743,"Shipbuilding, Railroad Equipment"
+923796,GEO,1520,Construction
+924805,FRHC,6211,Trading
+924822,MLR,3713,Automobiles and Trucks
+925528,HDSN,5080,Wholesale
+926282,ADTN,3661,Electronic Equipment
+926326,OMCL,3571,Computers
+927003,AEIS,3679,Electronic Equipment
+927066,DVA,8090,Healthcare
+927628,COF,6021,Banking
+927653,MCK,5122,Wholesale
+928340,CWCO,4941,Utilities
+928658,CVLG,4213,Transportation
+929008,WCC,5063,Wholesale
+929351,STRZ,7812,Entertainment
+930236,RWT,6798,Trading
+930420,KFRC,7363,Business Services
+931015,PII,3790,Automobiles and Trucks
+932696,NSIT,5961,Retail
+933036,UPBD,7359,Business Services
+933974,AZTA,3559,Machinery
+934549,ACTG,6794,Trading
+935036,ACIW,7372,Computer Software
+935419,RICK,5812,"Restaurants, Hotels, Motels"
+935703,DLTR,5331,Retail
+936340,DTE,4911,Utilities
+936395,CIEN,3661,Electronic Equipment
+936468,LMT,3760,Defense
+936528,WAFD,6021,Banking
+937098,TNET,7389,Business Services
+939767,EXEL,2836,Pharmaceutical Products
+940942,HUBG,4731,Transportation
+940944,DRI,5812,"Restaurants, Hotels, Motels"
+943452,WAB,3743,"Shipbuilding, Railroad Equipment"
+943819,RMD,3841,Medical Equipment
+944148,CBZ,7389,Business Services
+944695,THG,6331,Insurance
+944745,CIVB,6022,Banking
+944809,OPK,2834,Pharmaceutical Products
+945114,GIC,5084,Wholesale
+945394,SVC,6798,Trading
+945841,POOL,5090,Wholesale
+945983,CLMB,5045,Wholesale
+946581,TTWO,7372,Computer Software
+946673,BANR,6022,Banking
+947484,ACGL,6331,Insurance
+949157,CENX,3334,Steel Works Etc
+949858,ACHV,2835,Pharmaceutical Products
+949870,SAM,2082,Beer & Liquor
+1000177,NAT,4400,Transportation
+1000228,HSIC,5047,Wholesale
+1000623,MATV,2621,Business Supplies
+1000694,NVAX,2836,Pharmaceutical Products
+1000697,WAT,3826,Measuring and Control Equipment
+1000753,NSP,7363,Business Services
+1001250,EL,2844,Consumer Goods
+1001316,TGTX,2834,Pharmaceutical Products
+1001385,NWPX,3317,Steel Works Etc
+1001614,REPX,1311,Petroleum and Natural Gas
+1001838,SCCO,1000,Non-Metallic and Industrial Metal Mining
+1002047,NTAP,3572,Computers
+1002910,AEE,4931,Utilities
+1003078,MSM,5084,Wholesale
+1004434,AMG,6282,Trading
+1004702,OCFC,6021,Banking
+1004980,PCG,4931,Utilities
+1005229,CMCO,3531,Machinery
+1005284,OLED,3670,Electronic Equipment
+1005731,IDT,4813,Communication
+1005817,TMP,6022,Banking
+1006655,EPM,1311,Petroleum and Natural Gas
+1009829,JAKK,3944,Recreation
+1010086,SIGA,2834,Pharmaceutical Products
+1012019,RUSHA,5500,Retail
+1013237,FDS,7370,Computer Software
+1013488,BJRI,5812,"Restaurants, Hotels, Motels"
+1013857,PEGA,7374,Business Services
+1013871,NRG,4911,Utilities
+1013934,STRA,8200,Personal Services
+1014473,VRSN,7371,Computer Software
+1014739,OPCH,8082,Healthcare
+1015328,WTFC,6022,Banking
+1015383,POWW,7389,Business Services
+1015820,QGEN,2836,Pharmaceutical Products
+1016281,CSV,7200,Personal Services
+1018164,WLFC,5080,Wholesale
+1018724,AMZN,5961,Retail
+1018840,ANF,5651,Retail
+1018963,ATI,3317,Steel Works Etc
+1018979,AMSF,6331,Insurance
+1019849,PAG,5500,Retail
+1020214,CERS,3841,Medical Equipment
+1020569,IRM,6798,Trading
+1020710,DXPE,5084,Wholesale
+1020859,UNFI,5141,Wholesale
+1021561,NUS,5122,Wholesale
+1021635,OGE,4911,Utilities
+1021860,NOV,3533,Machinery
+1022079,DGX,8071,Healthcare
+1022408,PLUS,5045,Wholesale
+1022671,STLD,3312,Steel Works Etc
+1023024,ANIP,2834,Pharmaceutical Products
+1023128,LAD,5500,Retail
+1023731,EGHT,7374,Business Services
+1024305,COTY,2844,Consumer Goods
+1024478,ROK,3829,Measuring and Control Equipment
+1024795,HLIO,3490,Construction Materials
+1025378,WPC,6798,Trading
+1025835,EFSC,6022,Banking
+1025996,KRC,6798,Trading
+1026655,CMT,3089,Rubber and Plastic Products
+1027838,TCMD,3841,Medical Equipment
+1029199,EEFT,6099,Banking
+1030192,IDR,1040,Precious Metals
+1030469,OFG,6022,Banking
+1031203,GPI,5500,Retail
+1031296,FE,4911,Utilities
+1031308,BSY,7372,Computer Software
+1032033,SLM,6141,Banking
+1032208,SRE,4932,Utilities
+1032220,MMS,7389,Business Services
+1034054,SBAC,6798,Trading
+1034842,RIGL,2834,Pharmaceutical Products
+1035002,VLO,2911,Petroleum and Natural Gas
+1035092,SHBI,6021,Banking
+1035201,CWT,4941,Utilities
+1035267,ISRG,3842,Medical Equipment
+1035443,ARE,6798,Trading
+1035983,FIX,1731,Construction
+1037038,RL,2320,Apparel
+1037540,BXP,6798,Trading
+1037646,MTD,3826,Measuring and Control Equipment
+1037868,AME,3823,Measuring and Control Equipment
+1037976,JLL,6531,Real Estate
+1038074,SLAB,3674,Electronic Equipment
+1038773,SMBK,6021,Banking
+1039065,OSIS,3674,Electronic Equipment
+1039399,FORM,3674,Electronic Equipment
+1039684,OKE,4923,Utilities
+1040470,AEHR,3825,Measuring and Control Equipment
+1040829,RHP,6798,Trading
+1040971,SLG,6798,Trading
+1041061,YUM,5812,"Restaurants, Hotels, Motels"
+1041803,PSMT,5331,Retail
+1042046,AFG,6331,Insurance
+1042729,MBWM,6022,Banking
+1042776,PDM,6512,Real Estate
+1042893,INVX,3533,Machinery
+1043000,SNDA,8050,Healthcare
+1043219,NLY,6798,Trading
+1043277,CHRW,4731,Transportation
+1043509,SAH,5500,Retail
+1044777,OSPN,7373,Computer Software
+1045450,EPR,6798,Trading
+1045609,PLD,6798,Trading
+1045810,NVDA,3674,Electronic Equipment
+1046025,HFWA,6036,Banking
+1046050,TSBK,6036,Banking
+1046102,RBA,7389,Business Services
+1046257,INGR,2040,Food Products
+1046311,CHH,7011,"Restaurants, Hotels, Motels"
+1046568,PRDO,8200,Personal Services
+1047127,AMKR,3674,Electronic Equipment
+1047335,NHC,8051,Healthcare
+1047862,ED,4931,Utilities
+1048268,IESC,1731,Construction
+1048286,MAR,7011,"Restaurants, Hotels, Motels"
+1048477,BMRN,2834,Pharmaceutical Products
+1048695,FFIV,3576,Computers
+1048911,FDX,4513,Transportation
+1049502,MKSI,3823,Measuring and Control Equipment
+1049521,MRCY,3670,Electronic Equipment
+1050377,CNXN,5045,Wholesale
+1050441,EGBN,6022,Banking
+1050446,MSTR,6199,Banking
+1050743,PGC,6029,Banking
+1050797,COLM,2300,Apparel
+1050915,PWR,1731,Construction
+1051470,CCI,6798,Trading
+1051512,TDS,4813,Communication
+1051627,AXTI,3674,Electronic Equipment
+1052752,GTY,6500,Real Estate
+1053507,AMT,6798,Trading
+1053706,CRAI,8111,Personal Services
+1054905,IOSP,2800,Chemicals
+1055160,MFA,6798,Trading
+1056696,MANH,7372,Computer Software
+1056903,AWR,4941,Utilities
+1056943,PFIS,6021,Banking
+1057060,HZO,5531,Retail
+1057352,CSGP,7389,Business Services
+1057379,HCKT,8742,Business Services
+1057706,FBP,6022,Banking
+1057877,IDA,4911,Utilities
+1058090,CMG,5812,"Restaurants, Hotels, Motels"
+1058290,CTSH,7371,Computer Software
+1058811,IMMR,3577,Computers
+1059556,MCO,7320,Business Services
+1060391,RSG,4953,Almost Nothing
+1060822,CRI,2300,Apparel
+1061630,BXMT,6798,Trading
+1061983,CYTK,2834,Pharmaceutical Products
+1062231,DCH,3714,Automobiles and Trucks
+1062579,DOX,7371,Computer Software
+1062822,LXRX,2834,Pharmaceutical Products
+1063761,SPG,6798,Trading
+1064728,BTU,1221,Coal
+1065059,LEU,1400,Non-Metallic and Industrial Metal Mining
+1065088,EBAY,7389,Business Services
+1065280,NFLX,7841,Entertainment
+1065696,LKQ,5010,Wholesale
+1067294,CBRL,5812,"Restaurants, Hotels, Motels"
+1067701,URI,7359,Business Services
+1067983,BRK-B,6331,Insurance
+1068851,PB,6022,Banking
+1069157,EWBC,6022,Banking
+1069183,AXON,3480,Defense
+1069202,LII,3585,Machinery
+1069258,KTOS,3760,Defense
+1069878,TREX,2400,Construction Materials
+1069899,PAHC,2834,Pharmaceutical Products
+1070081,PTCT,2834,Pharmaceutical Products
+1070412,CNX,1311,Petroleum and Natural Gas
+1070494,ACAD,2834,Pharmaceutical Products
+1070750,HST,6798,Trading
+1070985,CXW,6798,Trading
+1071236,RRBI,6022,Banking
+1071739,CNC,6324,Insurance
+1075415,DHC,6798,Trading
+1075531,BKNG,4700,Transportation
+1076930,NOVT,3690,Electrical Equipment
+1077183,NEO,8734,Business Services
+1078075,NTCT,7373,Computer Software
+1078271,EXTR,3576,Computers
+1080014,INVA,2834,Pharmaceutical Products
+1082554,UTHR,2834,Pharmaceutical Products
+1083301,WULF,6199,Banking
+1083446,ASTH,8742,Business Services
+1084048,ZD,4822,Communication
+1084869,FLWS,5990,Retail
+1084961,ECPG,6153,Banking
+1086222,AKAM,7389,Business Services
+1088856,CORT,2834,Pharmaceutical Products
+1089063,DKS,5940,Retail
+1090009,SFST,6021,Banking
+1090012,DVN,1311,Petroleum and Natural Gas
+1090425,LAMR,6798,Trading
+1090727,UPS,4210,Transportation
+1090872,A,3826,Measuring and Control Equipment
+1091667,CHTR,4841,Communication
+1092699,SPSC,7372,Computer Software
+1092796,SWBI,3480,Defense
+1093557,DXCM,3841,Medical Equipment
+1093691,PLUG,3620,Electrical Equipment
+1094285,TDY,3812,Electronic Equipment
+1094831,BGC,6200,Trading
+1095073,EG,6331,Insurance
+1095565,HSTM,7370,Computer Software
+1095651,SAFE,6798,Trading
+1096056,LXFR,2810,Chemicals
+1096343,MKL,6331,Insurance
+1096752,EPC,2844,Consumer Goods
+1097149,ALGN,3842,Medical Equipment
+1097864,ON,3674,Electronic Equipment
+1098151,FDBC,6021,Banking
+1099219,MET,6311,Insurance
+1099800,EW,3842,Medical Equipment
+1100682,CRL,8731,Business Services
+1101215,BFH,6141,Banking
+1101239,EQIX,6798,Trading
+1101302,ENTG,3089,Rubber and Plastic Products
+1103982,MDLZ,2000,Food Products
+1104485,NOG,1311,Petroleum and Natural Gas
+1104506,INSM,2834,Pharmaceutical Products
+1104657,MTRN,3460,Fabricated Products
+1107843,QLYS,7372,Computer Software
+1108109,CYH,8062,Healthcare
+1108134,BBT,6036,Banking
+1108426,TXNM,4911,Utilities
+1108524,CRM,7372,Computer Software
+1109116,EVC,4833,Communication
+1109242,HAFC,6021,Banking
+1109354,BRKR,3826,Measuring and Control Equipment
+1109357,EXC,4931,Utilities
+1110803,ILMN,3826,Measuring and Control Equipment
+1111335,VC,3714,Automobiles and Trucks
+1111485,RXST,3851,Medical Equipment
+1111711,NI,4931,Utilities
+1111928,IPGP,3674,Electronic Equipment
+1113169,TROW,6282,Trading
+1113232,ACLS,3559,Machinery
+1113809,BBW,5945,Retail
+1114483,ITGR,3845,Medical Equipment
+1114995,PI,3679,Electronic Equipment
+1116132,TPR,3100,Apparel
+1116463,OSUR,3841,Medical Equipment
+1116942,TTMI,3672,Electronic Equipment
+1117297,QNST,7389,Business Services
+1120193,NDAQ,6200,Trading
+1120914,PDFS,7372,Computer Software
+1121484,OIS,3533,Machinery
+1121788,GRMN,3812,Electronic Equipment
+1122904,NTGR,3576,Computers
+1122976,AVNT,2821,Chemicals
+1123360,GPN,7389,Business Services
+1124198,FLR,1600,Construction
+1124524,CYRX,2834,Pharmaceutical Products
+1124796,LASR,3674,Electronic Equipment
+1125376,ENSG,8051,Healthcare
+1126328,PFG,6321,Insurance
+1126956,SR,4924,Utilities
+1127371,CWBC,6022,Banking
+1128361,HOPE,6021,Banking
+1128928,FLO,2000,Food Products
+1130144,BSRR,6022,Banking
+1130310,CNP,4911,Utilities
+1130464,BKH,4911,Utilities
+1133421,NOC,3812,Electronic Equipment
+1133869,CAPR,2834,Pharmaceutical Products
+1136869,ZBH,3842,Medical Equipment
+1136893,FIS,7389,Business Services
+1137091,PSIX,3510,Machinery
+1137774,PRU,6311,Insurance
+1138118,CBRE,6500,Real Estate
+1140536,WTW,6411,Insurance
+1140859,COR,5122,Wholesale
+1141391,MA,7389,Business Services
+1142417,NXST,4833,Communication
+1142750,AMN,7363,Business Services
+1144215,AYI,3640,Electrical Equipment
+1144879,APLD,7374,Business Services
+1144980,ABG,5500,Retail
+1145197,PODD,3841,Medical Equipment
+1145986,ASPN,5030,Wholesale
+1156039,ELV,6324,Insurance
+1156375,CME,6200,Trading
+1157408,LRN,8200,Personal Services
+1157601,MDGL,2834,Pharmaceutical Products
+1158114,AAOI,3674,Electronic Equipment
+1158324,CCOI,4899,Communication
+1158449,AAP,5531,Retail
+1158463,JBLU,4512,Transportation
+1158895,LMAT,3841,Medical Equipment
+1159036,HALO,2836,Pharmaceutical Products
+1159152,JHX,3272,Construction Materials
+1160308,SVRA,2834,Pharmaceutical Products
+1161728,MGEE,4900,Utilities
+1163165,COP,2911,Petroleum and Natural Gas
+1163370,NRIM,6035,Banking
+1163668,SPFI,6022,Banking
+1163739,NBR,1381,Petroleum and Natural Gas
+1164727,NEM,1040,Precious Metals
+1164863,NPO,3050,Rubber and Plastic Products
+1166003,XPO,4700,Transportation
+1166691,CMCSA,4841,Communication
+1166928,WTBA,6022,Banking
+1167419,RIOT,6199,Banking
+1169561,CVLT,7372,Computer Software
+1169770,BANC,6021,Banking
+1170010,KMX,5500,Retail
+1172052,SAFT,6331,Insurance
+1173420,NG,1040,Precious Metals
+1173489,CEVA,7370,Computer Software
+1173514,HY,3537,Automobiles and Trucks
+1174850,NIC,6021,Banking
+1174922,WYNN,7011,"Restaurants, Hotels, Motels"
+1175454,CPAY,7389,Business Services
+1176948,ARES,6282,Trading
+1177394,SNX,5045,Wholesale
+1177609,FIVE,5331,Retail
+1177648,ENTA,2834,Pharmaceutical Products
+1177702,SAIA,4213,Transportation
+1178670,ALNY,2834,Pharmaceutical Products
+1178970,PFS,6035,Banking
+1179929,MOH,6324,Insurance
+1180262,HLF,5122,Wholesale
+1181412,SPCX,7370,Computer Software
+1185348,PRAA,6153,Banking
+1192448,GKOS,3841,Medical Equipment
+1200375,CDXS,2860,Chemicals
+1201792,APEI,8200,Personal Services
+1206264,SGI,2510,Consumer Goods
+1207179,GLNG,4400,Transportation
+1210677,FA,7374,Business Services
+1212545,WAL,6022,Banking
+1214816,AXS,6331,Insurance
+1217234,CDNA,8071,Healthcare
+1219601,CCK,3411,Shipping Containers
+1224608,CNO,6321,Insurance
+1227500,EQBK,6022,Banking
+1227654,CMP,1400,Non-Metallic and Industrial Metal Mining
+1228454,BCBP,6035,Banking
+1230245,PIPR,6211,Trading
+1232524,JAZZ,2834,Pharmaceutical Products
+1234006,GOOD,6519,Real Estate
+1235468,LQDT,7389,Business Services
+1235912,CVRX,3841,Medical Equipment
+1236275,QXO,5030,Wholesale
+1237831,GMED,3841,Medical Equipment
+1253689,CBIO,2834,Pharmaceutical Products
+1253986,ABR,6798,Trading
+1258602,NNI,6141,Banking
+1260221,TDG,3728,Aircraft
+1261333,DOCU,7372,Computer Software
+1261654,UTI,8200,Personal Services
+1262039,FTNT,3577,Computers
+1262823,WLK,2860,Chemicals
+1262976,CMPR,2750,Business Services
+1265131,HTH,6022,Banking
+1267238,AIZ,6399,Insurance
+1267565,COLL,2834,Pharmaceutical Products
+1273685,ADAM,6798,Trading
+1273813,AGO,6351,Insurance
+1274494,FSLR,3674,Electronic Equipment
+1275014,UCTT,3674,Electronic Equipment
+1275168,FSBC,6022,Banking
+1275187,ANGO,3841,Medical Equipment
+1276520,GNW,6311,Insurance
+1277902,MVBF,6022,Banking
+1278021,MKTX,6211,Trading
+1278027,BGS,2000,Food Products
+1280058,BLKB,7372,Computer Software
+1280263,AMBA,3674,Electronic Equipment
+1280452,MPWR,3674,Electronic Equipment
+1281761,RF,6021,Banking
+1281895,RCKT,2834,Pharmaceutical Products
+1282637,NEU,2860,Chemicals
+1283699,TMUS,4812,Communication
+1284812,CNS,6282,Trading
+1285550,CLPT,3841,Medical Equipment
+1285785,MOS,2870,Chemicals
+1285819,OMER,2834,Pharmaceutical Products
+1286043,KRG,6798,Trading
+1286139,LZ,7374,Business Services
+1286613,LINC,8200,Personal Services
+1286681,DPZ,5140,Wholesale
+1287213,PLOW,3531,Machinery
+1287865,MPT,6798,Trading
+1288403,WTI,1311,Petroleum and Natural Gas
+1288469,MXL,3674,Electronic Equipment
+1288847,FIVN,7374,Business Services
+1289308,ENS,3690,Electrical Equipment
+1289419,MORN,6282,Trading
+1289460,TXRH,5812,"Restaurants, Hotels, Motels"
+1289490,EXR,6798,Trading
+1289848,HURN,8742,Business Services
+1289877,SFL,4412,Transportation
+1289945,SPOK,4812,Communication
+1290677,TPB,2100,Tobacco Products
+1294133,INGN,3842,Medical Equipment
+1295401,TBBK,6021,Banking
+1295810,SHO,7011,"Restaurants, Hotels, Motels"
+1295947,PBH,2834,Pharmaceutical Products
+1296445,ORA,4911,Utilities
+1297184,AMPH,2834,Pharmaceutical Products
+1297989,EXLS,7389,Business Services
+1297996,DLR,6798,Trading
+1298675,CUBE,6798,Trading
+1298946,DRH,6798,Trading
+1299130,PACB,3826,Measuring and Control Equipment
+1299709,AX,6035,Banking
+1300514,LVS,7011,"Restaurants, Hotels, Motels"
+1301787,BXC,5031,Wholesale
+1302215,HLI,6282,Trading
+1304492,ATEX,4813,Communication
+1306830,CE,2820,Chemicals
+1307748,IVT,6798,Trading
+1307954,HUN,2800,Chemicals
+1308208,ULH,4213,Transportation
+1308547,DLB,6794,Trading
+1309108,WEX,7389,Business Services
+1309402,GPRE,2860,Chemicals
+1311370,LAZ,6282,Trading
+1314052,AVXL,2836,Pharmaceutical Products
+1314102,EYPT,3826,Measuring and Control Equipment
+1314727,SONO,3651,Recreation
+1315098,RBLX,7372,Computer Software
+1315257,KOP,2400,Construction Materials
+1316835,BLDR,5211,Retail
+1317685,ALH,3580,Machinery
+1317945,OFLX,3430,Construction Materials
+1318008,ZUMZ,5600,Retail
+1318605,TSLA,3711,Automobiles and Trucks
+1319947,DBI,5661,Retail
+1320461,CPS,3714,Automobiles and Trucks
+1321655,PLTR,7372,Computer Software
+1321732,PEN,3841,Medical Equipment
+1323885,ATRC,3841,Medical Equipment
+1324404,CF,2870,Chemicals
+1324424,EXPE,4700,Transportation
+1324948,RBC,3562,Machinery
+1325618,IRMD,3841,Medical Equipment
+1325670,FRST,6022,Banking
+1325964,LWLG,3080,Rubber and Plastic Products
+1326110,IBRX,2836,Pharmaceutical Products
+1326160,DUK,4931,Utilities
+1326190,ALT,2834,Pharmaceutical Products
+1326200,GNK,4412,Transportation
+1326380,GME,5734,Retail
+1326732,XNCR,2834,Pharmaceutical Products
+1326801,META,7370,Computer Software
+1327567,PANW,3577,Computers
+1327688,OOMA,7374,Business Services
+1327811,WDAY,7374,Business Services
+1328581,BCC,5030,Wholesale
+1331284,DHT,4412,Transportation
+1331520,HOMB,6022,Banking
+1331875,FNF,6361,Insurance
+1332349,BKD,8050,Healthcare
+1333986,EQH,6411,Insurance
+1334036,CROX,3021,Apparel
+1334933,UEC,1090,Non-Metallic and Industrial Metal Mining
+1334978,CCO,7310,Business Services
+1335258,LYV,7900,Entertainment
+1336917,UA,2300,Apparel
+1336920,LDOS,7373,Computer Software
+1337634,STUB,7990,Entertainment
+1341317,BWB,6022,Banking
+1341439,ORCL,7372,Computer Software
+1341766,CELH,2086,Candy & Soda
+1342423,LMNR,100,Agriculture
+1345016,YELP,7200,Personal Services
+1345126,CODI,2510,Consumer Goods
+1347178,VNDA,2834,Pharmaceutical Products
+1349436,SD,1311,Petroleum and Natural Gas
+1350593,MWA,3490,Construction Materials
+1350653,ATEC,3841,Medical Equipment
+1352010,EPAM,7371,Computer Software
+1356090,PGEN,2834,Pharmaceutical Products
+1356115,NXDT,6798,Trading
+1356576,SUPN,2834,Pharmaceutical Products
+1357615,KBR,1600,Construction
+1360214,HROW,2834,Pharmaceutical Products
+1360604,HR,6798,Trading
+1360901,EVR,6282,Trading
+1361113,VRNS,7372,Computer Software
+1361538,PRIM,1623,Construction
+1361658,TNL,7011,"Restaurants, Hotels, Motels"
+1362004,ICFI,8742,Business Services
+1362468,ALGT,4512,Transportation
+1364250,DEI,6798,Trading
+1364479,HRI,7350,Business Services
+1365135,WU,7389,Business Services
+1366868,GSAT,4899,Communication
+1367644,EBS,2834,Pharmaceutical Products
+1368265,CLNE,4932,Utilities
+1368458,SBH,5990,Retail
+1368514,ADMA,2836,Pharmaceutical Products
+1368622,AVAV,3721,Aircraft
+1370053,ANAB,2834,Pharmaceutical Products
+1370450,WLDN,8711,Business Services
+1370637,ETSY,7389,Business Services
+1370946,OC,3290,Construction Materials
+1371285,TRUP,6324,Insurance
+1372299,OCGN,2836,Pharmaceutical Products
+1372612,BOX,7372,Computer Software
+1373670,GRBK,1531,Construction
+1373715,NOW,7372,Computer Software
+1374310,CBOE,6200,Trading
+1374690,LRMR,2834,Pharmaceutical Products
+1375365,SMCI,3571,Computers
+1375877,CSIQ,3674,Electronic Equipment
+1376139,CVI,2911,Petroleum and Natural Gas
+1376339,MDXG,3841,Medical Equipment
+1377121,PTGX,2834,Pharmaceutical Products
+1377630,NCMI,7310,Business Services
+1377789,AVNW,3663,Electronic Equipment
+1379041,EIG,6331,Insurance
+1381197,IBKR,6211,Trading
+1381668,TFSL,6035,Banking
+1383312,BR,7389,Business Services
+1384101,VCYT,8071,Healthcare
+1384905,RNG,7374,Business Services
+1385280,CNK,7830,Entertainment
+1385613,GLRE,6331,Insurance
+1385849,UUUU,1400,Non-Metallic and Industrial Metal Mining
+1386278,GDOT,6199,Banking
+1386570,NAGE,2833,Pharmaceutical Products
+1387467,AOSL,3674,Electronic Equipment
+1388658,IRTC,3841,Medical Equipment
+1389050,AROC,4922,Utilities
+1389170,TRGP,4922,Utilities
+1390478,SLS,2834,Pharmaceutical Products
+1390777,BNY,6022,Banking
+1392380,GEVO,2860,Chemicals
+1393052,VEEV,7372,Computer Software
+1393311,PSA,6798,Trading
+1393434,OCUL,2834,Pharmaceutical Products
+1393726,TIPT,6331,Insurance
+1393818,BX,6282,Trading
+1395937,SNDX,2834,Pharmaceutical Products
+1395942,OPLN,5500,Retail
+1396009,VMC,1400,Non-Metallic and Industrial Metal Mining
+1396814,PCRX,2834,Pharmaceutical Products
+1397187,LULU,2300,Apparel
+1397911,LPLA,6200,Trading
+1398659,G,8742,Business Services
+1398733,AQST,2834,Pharmaceutical Products
+1400118,SGMT,2834,Pharmaceutical Products
+1400810,HCI,6331,Insurance
+1400891,IHRT,4832,Communication
+1401257,FET,3533,Machinery
+1401521,ACIC,6331,Insurance
+1401667,PBYI,2834,Pharmaceutical Products
+1402057,CDW,5961,Retail
+1402436,SSNC,7372,Computer Software
+1403161,V,7389,Business Services
+1403475,BMRC,6022,Banking
+1403568,ULTA,5990,Retail
+1404644,NGNE,2834,Pharmaceutical Products
+1404655,HUBS,7372,Computer Software
+1404912,KKR,6282,Trading
+1405495,IDCC,6794,Trading
+1406587,FOR,6500,Real Estate
+1406666,CALX,4899,Communication
+1408075,GPK,2650,Shipping Containers
+1408198,MSCI,7389,Business Services
+1408710,FN,3661,Electronic Equipment
+1409171,TITN,5990,Retail
+1409493,CIM,6798,Trading
+1410098,CRMD,2834,Pharmaceutical Products
+1410384,QTWO,7372,Computer Software
+1410636,AWK,4941,Utilities
+1411207,ALSN,3714,Automobiles and Trucks
+1411342,EFC,6500,Real Estate
+1411579,AMC,7830,Entertainment
+1412408,PHR,7389,Business Services
+1413329,PM,2111,Tobacco Products
+1418121,APLE,6798,Trading
+1418135,KDP,2080,Beer & Liquor
+1418819,IRDM,4899,Communication
+1419945,TNK,4400,Transportation
+1420800,ENOV,3842,Medical Equipment
+1421461,IPI,1400,Non-Metallic and Industrial Metal Mining
+1421517,ERII,3559,Machinery
+1422143,KURA,2834,Pharmaceutical Products
+1422930,PUBM,7370,Computer Software
+1423221,NX,3350,Steel Works Etc
+1423689,AGNC,6798,Trading
+1424182,BNL,6798,Trading
+1424929,FOXF,3751,Consumer Goods
+1425205,IOVA,2836,Pharmaceutical Products
+1425450,KIDS,3841,Medical Equipment
+1428205,ARR,6798,Trading
+1428336,HQY,7389,Business Services
+1428439,ROKU,4841,Communication
+1430723,SFBS,6022,Banking
+1433195,APPF,7372,Computer Software
+1433270,AR,1311,Petroleum and Natural Gas
+1433642,HLNE,6282,Trading
+1433660,JBTM,3550,Machinery
+1434588,LOPE,8200,Personal Services
+1434621,TREE,6163,Banking
+1434647,ZVRA,2834,Pharmaceutical Products
+1434754,SB,4412,Transportation
+1436425,HBCP,6036,Banking
+1437071,IVR,6798,Trading
+1437402,ARDX,2834,Pharmaceutical Products
+1437578,BFAM,8351,Personal Services
+1437958,CCB,6022,Banking
+1438133,TNDM,3841,Medical Equipment
+1438472,MIAX,6211,Trading
+1438533,TVTX,2834,Pharmaceutical Products
+1439222,AGIO,2834,Pharmaceutical Products
+1439288,ZWS,3560,Machinery
+1441236,CLW,2631,Business Supplies
+1441683,APPN,7372,Computer Software
+1441816,MDB,7372,Computer Software
+1442145,VRSK,7374,Business Services
+1443646,BAH,8742,Business Services
+1443669,PRLB,3440,Construction Materials
+1445305,WK,7372,Computer Software
+1446847,IRWD,2834,Pharmaceutical Products
+1447028,ABUS,2834,Pharmaceutical Products
+1447362,CSTL,8071,Healthcare
+1447669,TWLO,7372,Computer Software
+1448893,ESNT,6351,Insurance
+1451505,RIG,1381,Petroleum and Natural Gas
+1451809,SITM,3674,Electronic Equipment
+1455863,COLD,6798,Trading
+1459200,ALRM,7372,Computer Software
+1459839,SIBN,3841,Medical Equipment
+1462056,BLZE,7372,Computer Software
+1462120,LOB,6022,Banking
+1463101,ENPH,3674,Electronic Equipment
+1464423,PMT,6798,Trading
+1464521,HTFL,3841,Medical Equipment
+1465128,STWD,6798,Trading
+1466026,MSBI,6022,Banking
+1466085,IRT,6798,Trading
+1466258,TT,3822,Measuring and Control Equipment
+1466593,OTTR,4911,Utilities
+1467373,ACN,7389,Business Services
+1467623,DBX,7372,Computer Software
+1467858,GM,3711,Automobiles and Trucks
+1468174,H,7011,"Restaurants, Hotels, Motels"
+1468328,ADUS,8082,Healthcare
+1468642,AUGO,1000,Non-Metallic and Industrial Metal Mining
+1468748,KOD,2836,Pharmaceutical Products
+1469367,RUN,1700,Construction
+1471265,NWBI,6021,Banking
+1472012,IMNM,2834,Pharmaceutical Products
+1472787,FAF,6361,Insurance
+1474098,PEB,6798,Trading
+1474432,P,3572,Computers
+1474735,GNRC,3621,Electrical Equipment
+1475841,NBHC,6021,Banking
+1475922,PRI,6311,Insurance
+1476034,MCB,6022,Banking
+1476045,CLDT,6798,Trading
+1476150,TRNO,6500,Real Estate
+1476204,PECO,6798,Trading
+1477294,ST,3823,Measuring and Control Equipment
+1477333,NET,7372,Computer Software
+1477449,TDOC,8011,Healthcare
+1477720,ASAN,7372,Computer Software
+1477815,SG,5812,"Restaurants, Hotels, Motels"
+1478242,IQV,8731,Business Services
+1478320,ADPT,2836,Pharmaceutical Products
+1479094,STAG,6798,Trading
+1479681,NUTX,8060,Healthcare
+1481582,RYZ,5051,Wholesale
+1482512,HPP,6500,Real Estate
+1482981,COCO,2080,Beer & Liquor
+1483934,STNG,4412,Transportation
+1484769,FUBO,7812,Entertainment
+1484778,TDUP,5961,Retail
+1486159,CHRD,1311,Petroleum and Natural Gas
+1486957,BWXT,3510,Machinery
+1487952,VPG,3670,Electronic Equipment
+1488139,AMRC,1700,Construction
+1488813,CUBI,6022,Banking
+1489393,LYB,2860,Chemicals
+1490281,GRPN,7311,Business Services
+1490906,CFFN,6035,Banking
+1490978,SDGR,2834,Pharmaceutical Products
+1492298,SBRA,6798,Trading
+1492691,KNX,4213,Transportation
+1493594,MTSI,3674,Electronic Equipment
+1493761,TBCH,3669,Electronic Equipment
+1494259,CARG,7374,Business Services
+1494582,BOC,6510,Real Estate
+1495240,LAND,6798,Trading
+1495932,AGNT,6531,Real Estate
+1496443,PAYS,7389,Business Services
+1497645,INN,6798,Trading
+1497770,WD,6199,Banking
+1499422,RBB,6022,Banking
+1500217,AAT,6798,Trading
+1500412,AMBQ,3674,Electronic Equipment
+1500881,EU,1090,Non-Metallic and Industrial Metal Mining
+1501585,HII,3730,"Shipbuilding, Railroad Equipment"
+1501796,AURA,2836,Pharmaceutical Products
+1501989,CTMX,2834,Pharmaceutical Products
+1503274,QTRX,3826,Measuring and Control Equipment
+1504008,BKU,6035,Banking
+1504776,WRBY,3851,Medical Equipment
+1506293,PINS,7370,Computer Software
+1506307,KMI,4922,Utilities
+1507079,FND,5211,Retail
+1507605,MARA,6199,Banking
+1509991,KOS,1311,Petroleum and Natural Gas
+1510295,MPC,2911,Petroleum and Natural Gas
+1511337,RLJ,6798,Trading
+1511737,UI,3663,Electronic Equipment
+1512228,NB,1000,Non-Metallic and Industrial Metal Mining
+1512499,LIND,4700,Transportation
+1512673,XYZ,7372,Computer Software
+1512762,CHRS,2836,Pharmaceutical Products
+1513761,NCLH,4400,Transportation
+1514416,BAND,7372,Computer Software
+1514705,SXC,3312,Steel Works Etc
+1514991,AMCX,4841,Communication
+1515673,RARE,2834,Pharmaceutical Products
+1516513,DOCS,7371,Computer Software
+1516912,OBK,6022,Banking
+1517022,AKBA,2834,Pharmaceutical Products
+1517175,CHEF,5141,Wholesale
+1517228,VISN,3663,Electronic Equipment
+1517302,APAM,6282,Trading
+1517375,SPT,7372,Computer Software
+1517413,FSLY,7372,Computer Software
+1518621,ORC,6798,Trading
+1518715,MCHB,6022,Banking
+1519401,RM,6141,Banking
+1519449,SKWD,6331,Insurance
+1519751,FBIN,2430,Construction Materials
+1520006,MTDR,1311,Petroleum and Natural Gas
+1520262,ALKS,2834,Pharmaceutical Products
+1520358,MAMA,2013,Food Products
+1520697,ACHC,8093,Healthcare
+1521036,LNTH,2835,Pharmaceutical Products
+1521332,APTV,3714,Automobiles and Trucks
+1521951,FBIZ,6022,Banking
+1522540,MQ,7372,Computer Software
+1524358,VAC,6531,Real Estate
+1524472,XYL,3561,Machinery
+1524566,WLTH,6199,Banking
+1525221,VTOL,4522,Transportation
+1525769,PLAY,5812,"Restaurants, Hotels, Motels"
+1526113,GNL,6798,Trading
+1526119,VSTM,2834,Pharmaceutical Products
+1526243,PPTA,1040,Precious Metals
+1526520,TRIP,7370,Computer Software
+1527166,CG,6282,Trading
+1527590,RC,6798,Trading
+1527753,PSNL,8071,Healthcare
+1528115,ANNX,2834,Pharmaceutical Products
+1528287,NPCE,3841,Medical Equipment
+1528356,GNE,4931,Utilities
+1528396,GWRE,7372,Computer Software
+1528849,RH,5712,Retail
+1529274,ALKT,7372,Computer Software
+1529377,ACRE,6798,Trading
+1529864,ENVA,6141,Banking
+1530249,FSBW,6036,Banking
+1530721,CPRI,3100,Apparel
+1530804,TROX,2810,Chemicals
+1530950,POST,2040,Food Products
+1530979,HNST,5961,Retail
+1531031,ESQ,6029,Banking
+1531152,BJ,5331,Retail
+1533615,XRN,6798,Trading
+1534120,AVTX,2834,Pharmaceutical Products
+1534675,TGLS,3211,Construction Materials
+1534701,PSX,2911,Petroleum and Natural Gas
+1535527,CRWD,7372,Computer Software
+1535929,VOYA,6311,Insurance
+1537054,GOGO,4899,Communication
+1538263,HTB,6035,Banking
+1538379,IBTA,7310,Business Services
+1539638,TFIN,6022,Banking
+1539838,FANG,1311,Petroleum and Natural Gas
+1540171,AVLN,2834,Pharmaceutical Products
+1541401,ESRT,6798,Trading
+1543151,UBER,7389,Business Services
+1544522,FRSH,7372,Computer Software
+1546417,BLMN,5812,"Restaurants, Hotels, Motels"
+1547459,NGVC,5411,Retail
+1547903,NMIH,6351,Insurance
+1549346,SSTK,7374,Business Services
+1549595,NRIX,2834,Pharmaceutical Products
+1551152,ABBV,2834,Pharmaceutical Products
+1551182,ETN,3590,Machinery
+1551306,PGNY,8090,Healthcare
+1552033,TRU,7320,Business Services
+1553643,RLMD,2834,Pharmaceutical Products
+1555279,MASS,3826,Measuring and Control Equipment
+1555280,ZTS,2834,Pharmaceutical Products
+1556593,RITM,6798,Trading
+1556739,THRY,7310,Business Services
+1557746,ACRS,2834,Pharmaceutical Products
+1557860,GLOB,7374,Business Services
+1559053,PRTA,2834,Pharmaceutical Products
+1559720,ABNB,7340,Business Services
+1559865,EVTC,7374,Business Services
+1560327,RPD,7372,Computer Software
+1560385,FWONK,4833,Communication
+1561032,NHP,6798,Trading
+1561550,DDOG,7372,Computer Software
+1561894,HASI,6799,Trading
+1562088,DUOL,7372,Computer Software
+1562401,AMH,6798,Trading
+1562463,INBK,6022,Banking
+1562528,FBRT,6798,Trading
+1563190,COMP,6531,Real Estate
+1563411,CSTM,3341,Steel Works Etc
+1563880,TRVI,2834,Pharmaceutical Products
+1564708,NWSA,2711,Printing and Publishing
+1564902,PRKS,7990,Entertainment
+1565687,INTA,7372,Computer Software
+1567094,CNH,3531,Machinery
+1567683,CWEN,4911,Utilities
+1567900,ALOY,1000,Non-Metallic and Industrial Metal Mining
+1568100,PD,7372,Computer Software
+1568651,OSCR,6324,Insurance
+1569187,AHRT,6500,Real Estate
+1569345,CXM,7372,Computer Software
+1569994,WSBF,6035,Banking
+1570562,EOLS,2834,Pharmaceutical Products
+1570585,LBTYA,4841,Communication
+1570827,VCTR,6282,Trading
+1571123,SAIC,7373,Computer Software
+1571283,REXR,6798,Trading
+1571949,ICE,6200,Trading
+1571996,DELL,3571,Computers
+1573221,REAL,5900,Retail
+1573516,MUSA,5500,Retail
+1574085,BHR,6798,Trading
+1575515,SFM,5411,Retail
+1575828,XPRO,1389,Petroleum and Natural Gas
+1575965,GLPI,6798,Trading
+1576018,SPNT,6331,Insurance
+1576280,GH,8071,Healthcare
+1576873,ABAT,1400,Non-Metallic and Industrial Metal Mining
+1576940,CCS,1531,Construction
+1576942,SFIX,5961,Retail
+1577437,ASC,4412,Transportation
+1577526,AI,7372,Computer Software
+1577670,LADR,6798,Trading
+1578732,MMI,6531,Real Estate
+1579091,CART,7389,Business Services
+1579241,ALLE,7381,Business Services
+1579298,BURL,5311,Retail
+1579428,AXSM,2834,Pharmaceutical Products
+1579684,TDAY,2711,Printing and Publishing
+1579733,VITL,2000,Food Products
+1579877,OUT,6798,Trading
+1579878,FIG,7372,Computer Software
+1580560,FLYW,7389,Business Services
+1580670,LGIH,1531,Construction
+1580808,ATEN,3576,Computers
+1580905,IBP,1520,Construction
+1581068,BRX,6798,Trading
+1581280,TWST,2836,Pharmaceutical Products
+1581760,LIF,7374,Business Services
+1581804,NVGS,4412,Transportation
+1582313,XENE,2834,Pharmaceutical Products
+1582961,DOCN,7370,Computer Software
+1583648,PVLA,2834,Pharmaceutical Products
+1583708,S,7372,Computer Software
+1584207,OMF,6141,Banking
+1584509,ARMK,5812,"Restaurants, Hotels, Motels"
+1585364,PRGO,2834,Pharmaceutical Products
+1585389,SMA,6798,Trading
+1585521,ZM,7370,Computer Software
+1585689,HLT,7011,"Restaurants, Hotels, Motels"
+1587523,KN,3651,Recreation
+1587732,OGS,4924,Utilities
+1587987,NEWT,6021,Banking
+1588978,PRCT,3841,Medical Equipment
+1589526,BLBD,3713,Automobiles and Trucks
+1590364,FTAI,7350,Business Services
+1590714,ESI,2890,Chemicals
+1590717,CTRE,6798,Trading
+1590750,VRDN,2834,Pharmaceutical Products
+1590877,RGNX,2836,Pharmaceutical Products
+1590895,CZR,7011,"Restaurants, Hotels, Motels"
+1590955,PAYC,7372,Computer Software
+1590976,MBUU,3730,"Shipbuilding, Railroad Equipment"
+1591588,GOLD,5094,Wholesale
+1591670,FPI,6798,Trading
+1591698,PCTY,7372,Computer Software
+1592386,VIRT,6211,Trading
+1593275,HG,6331,Insurance
+1593538,NAVI,6211,Trading
+1593899,AVIR,2834,Pharmaceutical Products
+1593984,MDWD,2833,Pharmaceutical Products
+1595974,MGNI,7370,Computer Software
+1596532,ANET,3576,Computers
+1596967,MC,6282,Trading
+1596993,LPG,4412,Transportation
+1597033,SABR,7370,Computer Software
+1597672,RYAM,2611,Business Supplies
+1598428,MTUS,3312,Steel Works Etc
+1598665,HRTG,6331,Insurance
+1599298,SMMT,2834,Pharmaceutical Products
+1599617,DNOW,3533,Machinery
+1600033,ELF,2844,Consumer Goods
+1600620,AUPH,2834,Pharmaceutical Products
+1601046,KEYS,3823,Measuring and Control Equipment
+1601548,VVX,8744,Business Services
+1601712,SYF,6199,Banking
+1601830,RXRX,2836,Pharmaceutical Products
+1603015,VIA,7372,Computer Software
+1603454,CELC,8071,Healthcare
+1603923,WFRD,3533,Machinery
+1604028,WMS,3086,Rubber and Plastic Products
+1604821,NTRA,8071,Healthcare
+1606163,LMB,1700,Construction
+1606366,LOCO,5812,"Restaurants, Hotels, Motels"
+1606757,KE,3672,Electronic Equipment
+1606909,PANL,4412,Transportation
+1607678,VKTX,2834,Pharmaceutical Products
+1609151,WEAV,7372,Computer Software
+1609253,CRC,1311,Petroleum and Natural Gas
+1609550,INSP,3841,Medical Equipment
+1609711,GDDY,7373,Computer Software
+1609804,OEC,2890,Chemicals
+1610250,BOOT,5661,Retail
+1611052,PCOR,7372,Computer Software
+1611115,OMDA,8000,Healthcare
+1611547,UE,6500,Real Estate
+1611647,FRPT,2040,Food Products
+1612042,ASND,2834,Pharmaceutical Products
+1612720,NEXT,4923,Utilities
+1613103,MDT,3845,Medical Equipment
+1614178,YEXT,7374,Business Services
+1615063,INSE,7372,Computer Software
+1616000,XHR,7011,"Restaurants, Hotels, Motels"
+1616533,PENG,3674,Electronic Equipment
+1616707,W,5961,Retail
+1616862,AXTA,2851,Chemicals
+1617242,KRNY,6035,Banking
+1617406,PK,7011,"Restaurants, Hotels, Motels"
+1617553,ZIP,7370,Computer Software
+1617640,Z,7389,Business Services
+1618673,PFGC,5141,Wholesale
+1618732,NTNX,7372,Computer Software
+1618756,QSR,5812,"Restaurants, Hotels, Motels"
+1619762,BRSL,7990,Entertainment
+1620393,NXRT,6798,Trading
+1620459,JRVR,6331,Insurance
+1620533,SHAK,5810,"Restaurants, Hotels, Motels"
+1622194,DEA,6798,Trading
+1622229,COGT,2834,Pharmaceutical Products
+1622536,TLN,4911,Utilities
+1623526,STOK,2834,Pharmaceutical Products
+1623925,AM,4922,Utilities
+1624322,BFST,6022,Banking
+1624794,CSW,2891,Chemicals
+1625101,PLSE,3841,Medical Equipment
+1625278,NRDS,7374,Business Services
+1625297,INDV,2834,Pharmaceutical Products
+1625641,LAW,7372,Computer Software
+1626115,PJT,6282,Trading
+1626450,CMRC,7372,Computer Software
+1626971,CRVS,2834,Pharmaceutical Products
+1627223,CC,2800,Chemicals
+1627475,UPWK,7374,Business Services
+1628171,RVMD,2836,Pharmaceutical Products
+1628369,CWK,6500,Real Estate
+1628908,EVH,8741,Business Services
+1629019,MBIN,6022,Banking
+1630472,TRTX,6798,Trading
+1630805,BW,3433,Construction Materials
+1631569,CHCT,6798,Trading
+1631574,WVE,2834,Pharmaceutical Products
+1631596,KREF,6798,Trading
+1632127,CABO,4841,Communication
+1632790,ENR,3690,Electrical Equipment
+1632970,AHR,6798,Trading
+1633917,PYPL,7389,Business Services
+1633978,LITE,3669,Electronic Equipment
+1635088,ROIV,2834,Pharmaceutical Products
+1635282,RMNI,7389,Business Services
+1635327,FLUT,7370,Computer Software
+1636222,WING,5812,"Restaurants, Hotels, Motels"
+1636282,SYRE,2834,Pharmaceutical Products
+1636519,MSGS,7990,Entertainment
+1636639,PLGO,6331,Insurance
+1636651,OVID,2834,Pharmaceutical Products
+1637207,PLNT,7997,Entertainment
+1637459,KHC,2030,Food Products
+1637873,ACVA,7389,Business Services
+1638290,MCFT,3730,"Shipbuilding, Railroad Equipment"
+1638826,TTAN,7372,Computer Software
+1638833,SGRY,8062,Healthcare
+1639300,OLLI,5331,Retail
+1639438,CAVA,5812,"Restaurants, Hotels, Motels"
+1639691,LIVN,3845,Medical Equipment
+1639723,NAVN,7372,Computer Software
+1639825,PTON,3949,Recreation
+1639920,SPOT,4832,Communication
+1640147,SNOW,7372,Computer Software
+1640266,VYGR,2836,Pharmaceutical Products
+1640428,EVER,7370,Computer Software
+1642896,IOT,7373,Computer Software
+1643615,ONT,8742,Business Services
+1644378,RMR,8742,Business Services
+1645113,NVCR,3841,Medical Equipment
+1645469,MNPR,2834,Pharmaceutical Products
+1645590,HPE,3570,Computers
+1646188,ONDS,3663,Electronic Equipment
+1646972,ACI,5411,Retail
+1647088,WSC,7350,Business Services
+1647639,UPST,6199,Banking
+1649094,PCVX,2836,Pharmaceutical Products
+1649749,FBK,6022,Banking
+1649904,RYTM,2834,Pharmaceutical Products
+1650132,FCPT,6798,Trading
+1650164,TOST,7374,Business Services
+1650372,TEAM,7372,Computer Software
+1650648,FDMT,2836,Pharmaceutical Products
+1650664,EDIT,2836,Pharmaceutical Products
+1650729,SITE,5040,Wholesale
+1651562,COUR,7372,Computer Software
+1652044,GOOGL,7370,Computer Software
+1652130,NTLA,2835,Pharmaceutical Products
+1652535,ICHR,3674,Electronic Equipment
+1653087,ALEC,2836,Pharmaceutical Products
+1653242,NTB,6029,Banking
+1653477,NGVT,2800,Chemicals
+1653482,GTLB,7372,Computer Software
+1653558,PRTH,7389,Business Services
+1653653,RRR,7011,"Restaurants, Hotels, Motels"
+1654795,BBUC,1700,Construction
+1655759,ARVN,2834,Pharmaceutical Products
+1657573,XMTR,7389,Business Services
+1657677,PBLS,2834,Pharmaceutical Products
+1657853,HTZ,7510,Personal Services
+1658551,AMLX,2834,Pharmaceutical Products
+1658566,PR,1311,Petroleum and Natural Gas
+1659166,FTV,3823,Measuring and Control Equipment
+1660134,OKTA,7372,Computer Software
+1660280,TENB,7372,Computer Software
+1661181,ORGO,2834,Pharmaceutical Products
+1662991,SEZL,7389,Business Services
+1664703,BE,3620,Electrical Equipment
+1664710,KROS,2834,Pharmaceutical Products
+1665918,USFD,5140,Wholesale
+1665988,BVS,3841,Medical Equipment
+1666134,BL,7372,Computer Software
+1666138,ATKR,3690,Electrical Equipment
+1666291,CMTG,6500,Real Estate
+1666700,DD,2821,Chemicals
+1667011,AIP,3674,Electronic Equipment
+1668243,URGN,2834,Pharmaceutical Products
+1668397,MEDP,8731,Business Services
+1669162,KNSL,6331,Insurance
+1669779,CWH,5500,Retail
+1669811,DFIN,7380,Business Services
+1670061,ALM,1000,Non-Metallic and Industrial Metal Mining
+1670076,ULCC,4512,Transportation
+1670541,ADNT,3714,Automobiles and Trucks
+1670592,YETI,3949,Recreation
+1671858,SPRY,2834,Pharmaceutical Products
+1671933,TTD,7370,Computer Software
+1672013,GOLF,3949,Recreation
+1672619,ELVN,2834,Pharmaceutical Products
+1672688,ABSI,8731,Business Services
+1673743,HNGE,7374,Business Services
+1673985,ASIX,2821,Chemicals
+1674101,VRT,3679,Electronic Equipment
+1674168,HGV,7000,"Restaurants, Hotels, Motels"
+1674416,CRSP,2836,Pharmaceutical Products
+1674632,BBNX,3841,Medical Equipment
+1674862,ASH,5160,Wholesale
+1674910,VVV,2990,Petroleum and Natural Gas
+1674930,FLGT,8071,Healthcare
+1675149,AA,3334,Steel Works Etc
+1676238,BRZE,7372,Computer Software
+1676725,IDYA,2834,Pharmaceutical Products
+1677576,IIPR,6500,Real Estate
+1677703,CNDT,7389,Business Services
+1679049,INSW,4400,Transportation
+1679273,LW,2030,Food Products
+1679788,COIN,6199,Banking
+1680062,ACMR,3559,Machinery
+1680247,PUMP,1389,Petroleum and Natural Gas
+1680367,STTK,2834,Pharmaceutical Products
+1680581,FULC,2834,Pharmaceutical Products
+1681087,TECX,2836,Pharmaceutical Products
+1681459,FTI,3533,Machinery
+1681622,VREX,3679,Electronic Equipment
+1682745,VRRM,4700,Transportation
+1682852,MRNA,2836,Pharmaceutical Products
+1683606,CARS,7374,Business Services
+1683695,IMXI,7389,Business Services
+1685040,BHF,6311,Insurance
+1687187,METC,1220,Coal
+1687229,INVH,6510,Real Estate
+1688568,DXC,7374,Business Services
+1688757,ESTA,3842,Medical Equipment
+1689375,TRDA,2834,Pharmaceutical Products
+1689548,PRAX,2834,Pharmaceutical Products
+1689796,JBGS,6798,Trading
+1690585,DNTH,2834,Pharmaceutical Products
+1690680,NMRK,6531,Real Estate
+1690820,CVNA,5500,Retail
+1691082,LBRX,2834,Pharmaceutical Products
+1691303,HCC,1220,Coal
+1691421,LMND,6331,Insurance
+1691493,NU,6199,Banking
+1692063,SNDR,4213,Transportation
+1692115,SWX,4923,Utilities
+1692376,VEL,6199,Banking
+1692787,KNTK,4922,Utilities
+1692819,VST,4911,Utilities
+1693256,WTTR,1389,Petroleum and Natural Gas
+1694028,LBRT,1389,Petroleum and Natural Gas
+1694426,DK,2911,Petroleum and Natural Gas
+1697500,SEI,3533,Machinery
+1698514,NESR,1389,Petroleum and Natural Gas
+1698990,MGY,1311,Petroleum and Natural Gas
+1698991,ACEL,7900,Entertainment
+1699031,GRAL,8071,Healthcare
+1699136,WHD,3533,Machinery
+1699150,IR,3560,Machinery
+1701605,BKR,3533,Machinery
+1701758,LOVE,5712,Retail
+1702744,SMPL,2000,Food Products
+1702750,BY,6022,Banking
+1702780,OPTU,4841,Communication
+1703056,ADT,7381,Business Services
+1703647,KRRO,2834,Pharmaceutical Products
+1704711,FNKO,3944,Recreation
+1704715,AMR,1221,Coal
+1704720,CNNE,5810,"Restaurants, Hotels, Motels"
+1705110,ANGI,7310,Business Services
+1705696,VICI,6798,Trading
+1706431,VIR,2836,Pharmaceutical Products
+1707502,SLDB,2836,Pharmaceutical Products
+1707753,ESTC,7372,Computer Software
+1707925,LIN,2810,Chemicals
+1708035,ECVT,2800,Chemicals
+1708055,RBBN,7373,Computer Software
+1709048,GFS,3674,Electronic Equipment
+1709442,FSUN,6021,Banking
+1709682,CTOS,7359,Business Services
+1709941,BIOA,2834,Pharmaceutical Products
+1710072,EWTX,2834,Pharmaceutical Products
+1710155,EYE,3851,Medical Equipment
+1710340,ETON,2834,Pharmaceutical Products
+1710350,BTBT,6199,Banking
+1710366,CNR,1220,Coal
+1710482,JMSB,6022,Banking
+1711269,EVRG,4931,Utilities
+1711279,KRYS,2836,Pharmaceutical Products
+1712184,LILA,4841,Communication
+1712189,TH,7000,"Restaurants, Hotels, Motels"
+1712463,PACK,2670,Business Supplies
+1712807,PAGS,7374,Business Services
+1713445,RDDT,7374,Business Services
+1713683,ZS,7371,Computer Software
+1714174,BUR,6199,Banking
+1714899,DNLI,2836,Pharmaceutical Products
+1715497,BORR,1381,Petroleum and Natural Gas
+1717115,TEM,7370,Computer Software
+1717307,ILPT,6798,Trading
+1717547,BRSP,6798,Trading
+1718227,ROAD,1600,Construction
+1718405,HYMC,1040,Precious Metals
+1718512,GTES,3560,Machinery
+1720116,RDVT,7372,Computer Software
+1720635,NVT,3550,Machinery
+1722482,AVTR,3826,Measuring and Control Equipment
+1722684,WH,7011,"Restaurants, Hotels, Motels"
+1723128,AMRX,2834,Pharmaceutical Products
+1723596,CLBK,6035,Banking
+1724521,RCUS,2834,Pharmaceutical Products
+1724965,TALO,1311,Petroleum and Natural Gas
+1725255,AHCO,8082,Healthcare
+1726978,GSHD,6411,Insurance
+1727196,SRRK,2836,Pharmaceutical Products
+1727263,FTDR,7340,Business Services
+1728688,IIIV,7372,Computer Software
+1728951,EPRT,6798,Trading
+1729149,VMD,8090,Healthcare
+1730168,AVGO,3674,Electronic Equipment
+1730430,KNSA,2834,Pharmaceutical Products
+1730984,BCML,6022,Banking
+1733998,NWN,4924,Utilities
+1734342,AMTB,6021,Banking
+1734713,BV,700,Agriculture
+1734722,PATH,7372,Computer Software
+1735438,MGTX,2836,Pharmaceutical Products
+1735707,GTX,3714,Automobiles and Trucks
+1736297,ALAB,3674,Electronic Equipment
+1736946,ARLO,7381,Business Services
+1737287,ALLO,2836,Pharmaceutical Products
+1737706,SDRL,1381,Petroleum and Natural Gas
+1737953,REPL,2836,Pharmaceutical Products
+1738021,CMPX,2836,Pharmaceutical Products
+1739104,ELAN,2834,Pharmaceutical Products
+1739445,ACA,3440,Construction Materials
+1739566,UTZ,2090,Food Products
+1739940,CI,6324,Insurance
+1740332,REZI,5072,Wholesale
+1743725,GDYN,7372,Computer Software
+1743759,CRSR,3577,Computers
+1743881,BBIO,2834,Pharmaceutical Products
+1744489,DIS,7990,Entertainment
+1745201,VIK,4400,Transportation
+1745431,STNE,7374,Business Services
+1745916,PFSI,6162,Banking
+1745999,BEAM,2836,Pharmaceutical Products
+1746109,BFC,6021,Banking
+1746618,RVLV,5961,Retail
+1747068,MCBS,6022,Banking
+1747079,BALY,7011,"Restaurants, Hotels, Motels"
+1748790,AMCR,3990,Other
+1748824,AAMI,6282,Trading
+1750284,OLMA,2834,Pharmaceutical Products
+1751008,APP,7370,Computer Software
+1751788,DOW,2821,Chemicals
+1753539,BKSY,3663,Electronic Equipment
+1754170,ASLE,5080,Wholesale
+1754226,OBT,6022,Banking
+1754301,FOXA,4833,Communication
+1755672,CTVA,100,Agriculture
+1756262,TMDX,3845,Medical Equipment
+1757073,NVST,3843,Medical Equipment
+1757898,STE,3842,Medical Equipment
+1758009,QUBT,7372,Computer Software
+1758488,OSW,7997,Entertainment
+1758730,TW,6200,Trading
+1759425,MIRM,2834,Pharmaceutical Products
+1759509,LYFT,7389,Business Services
+1759631,HYLN,3713,Automobiles and Trucks
+1759655,PRVA,8000,Healthcare
+1759774,PSTL,6798,Trading
+1759824,ALTG,5084,Wholesale
+1760689,MVST,3690,Electrical Equipment
+1760965,KTB,2320,Apparel
+1761312,PLMR,6331,Insurance
+1761918,ERAS,2834,Pharmaceutical Products
+1764013,IMVT,2836,Pharmaceutical Products
+1764046,CLVT,7374,Business Services
+1766400,PNTG,8000,Healthcare
+1766502,CHWY,5961,Retail
+1767042,KGS,4922,Utilities
+1767258,XPEL,3470,Fabricated Products
+1768224,ARCT,2834,Pharmaceutical Products
+1768267,CRNC,7372,Computer Software
+1768446,CLYM,2834,Pharmaceutical Products
+1769628,CRWV,7372,Computer Software
+1770121,SANA,2836,Pharmaceutical Products
+1770450,XRX,3577,Computers
+1770787,TXG,3826,Measuring and Control Equipment
+1771515,GO,5411,Retail
+1771910,ADCT,2834,Pharmaceutical Products
+1772016,BRBR,2000,Food Products
+1772177,KRUS,5812,"Restaurants, Hotels, Motels"
+1772253,FLNG,4400,Transportation
+1772921,ONEW,5531,Retail
+1773383,DT,7372,Computer Software
+1773751,HIMS,8011,Healthcare
+1774170,AIOT,3669,Electronic Equipment
+1776111,MBX,2834,Pharmaceutical Products
+1776661,ADV,7389,Business Services
+1777835,PWP,6199,Banking
+1777921,AVPT,7372,Computer Software
+1779128,SRTA,4700,Transportation
+1780232,GFL,4953,Almost Nothing
+1780312,ASTS,4899,Communication
+1781335,OTIS,3600,Electrical Equipment
+1781730,TCBX,6036,Banking
+1781755,BWIN,6411,Insurance
+1782170,RELY,7389,Business Services
+1783180,CARR,3585,Machinery
+1783183,PHAT,2834,Pharmaceutical Products
+1783398,UWMC,6162,Banking
+1783879,HOOD,6211,Trading
+1784535,PRCH,6321,Insurance
+1784570,BETA,3721,Aircraft
+1786352,BILL,7372,Computer Software
+1786431,REYN,2673,Business Supplies
+1786842,VNT,3824,Measuring and Control Equipment
+1787306,ARQT,2834,Pharmaceutical Products
+1787400,NKTX,2834,Pharmaceutical Products
+1787425,XP,6211,Trading
+1788060,VOYG,3760,Defense
+1788348,BIPC,4923,Utilities
+1788882,ROOT,6331,Insurance
+1788999,XPER,7372,Computer Software
+1789029,AEVA,3714,Automobiles and Trucks
+1789940,FWRG,5812,"Restaurants, Hotels, Motels"
+1789972,CGEM,2836,Pharmaceutical Products
+1791863,BEPC,4911,Utilities
+1791942,JBS,2011,Food Products
+1792044,VTRS,2834,Pharmaceutical Products
+1792580,OVV,1311,Petroleum and Natural Gas
+1792789,DASH,7389,Business Services
+1793659,RSI,7990,Entertainment
+1794515,GTM,7372,Computer Software
+1794669,FOUR,7389,Business Services
+1795250,SPHR,7900,Entertainment
+1795586,CHYM,6199,Banking
+1795815,BCAL,6021,Banking
+1796022,STEP,6282,Trading
+1796209,APG,7340,Business Services
+1796280,ORIC,2834,Pharmaceutical Products
+1798100,NTST,6798,Trading
+1798749,JBIO,2834,Pharmaceutical Products
+1800315,DMRA,2834,Pharmaceutical Products
+1800667,FROG,7372,Computer Software
+1801169,OPEN,6531,Real Estate
+1801170,CLOV,6324,Insurance
+1801368,MP,1000,Non-Metallic and Industrial Metal Mining
+1802156,XPOF,7990,Entertainment
+1802255,GRDN,5912,Retail
+1802665,HRMY,2834,Pharmaceutical Products
+1802768,RPRX,2834,Pharmaceutical Products
+1802974,AVO,700,Agriculture
+1803599,CNXC,7389,Business Services
+1803696,ADEA,4841,Communication
+1804176,BFLY,3844,Medical Equipment
+1804745,DRVN,7500,Personal Services
+1805077,EOSE,3690,Electrical Equipment
+1805284,RKT,6162,Banking
+1805385,EVLV,3577,Computers
+1806310,TSHA,2836,Pharmaceutical Products
+1806347,WEST,2080,Beer & Liquor
+1806837,VERX,7372,Computer Software
+1807120,DSGN,2834,Pharmaceutical Products
+1807794,CRDO,3674,Electronic Equipment
+1808834,PRG,7359,Business Services
+1809987,MIR,3829,Measuring and Control Equipment
+1810546,EBC,6035,Banking
+1810806,U,7372,Computer Software
+1811063,NUVB,2834,Pharmaceutical Products
+1811074,TPL,6792,Trading
+1811210,LCID,3711,Automobiles and Trucks
+1811414,QS,3690,Electrical Equipment
+1811935,PTRN,5961,Retail
+1812364,RLAY,2836,Pharmaceutical Products
+1812477,KEEL,6199,Banking
+1813814,DFTX,2833,Pharmaceutical Products
+1815442,KYMR,2836,Pharmaceutical Products
+1815776,LENZ,2836,Pharmaceutical Products
+1816581,OUST,3569,Machinery
+1816736,IRON,2834,Pharmaceutical Products
+1817229,VOR,2836,Pharmaceutical Products
+1817358,ASO,5940,Retail
+1817713,JANX,2834,Pharmaceutical Products
+1818201,CCC,7372,Computer Software
+1818331,WGS,8000,Healthcare
+1818383,MAX,7389,Business Services
+1818794,DYN,2834,Pharmaceutical Products
+1818874,SOFI,6199,Banking
+1819133,TNGX,2834,Pharmaceutical Products
+1819576,LQDA,2834,Pharmaceutical Products
+1819790,TARS,2836,Pharmaceutical Products
+1819796,GCMG,6282,Trading
+1819810,RDW,3760,Defense
+1819848,JOBY,3721,Aircraft
+1819928,DV,7370,Computer Software
+1819989,CIFR,6199,Banking
+1819994,RKLB,3760,Defense
+1820144,GRND,7370,Computer Software
+1820721,ARRY,3674,Electronic Equipment
+1820953,AFRM,6141,Banking
+1821159,EVGO,7500,Personal Services
+1821769,NVTS,3674,Electronic Equipment
+1821825,OGN,2834,Pharmaceutical Products
+1822479,SHC,8090,Healthcare
+1822492,HLMN,3420,Construction Materials
+1822966,SMR,3443,Fabricated Products
+1822993,JXN,6311,Insurance
+1823144,GPGI,6199,Banking
+1823239,MRVI,2834,Pharmaceutical Products
+1823529,ACT,6411,Insurance
+1823608,AMAL,6022,Banking
+1823794,ARKO,5412,Retail
+1823945,OWL,6282,Trading
+1824502,ACHR,3721,Aircraft
+1824920,IONQ,7373,Computer Software
+1825088,DFH,1531,Construction
+1825570,PAX,6282,Trading
+1826457,GLUE,2836,Pharmaceutical Products
+1826470,WOOF,5990,Retail
+1826600,MNTK,4932,Utilities
+1827090,CERT,7372,Computer Software
+1827401,DRUG,2834,Pharmaceutical Products
+1827635,MANE,2834,Pharmaceutical Products
+1828016,PLTK,7374,Business Services
+1828105,HIPO,6331,Insurance
+1828108,AUR,7373,Computer Software
+1828318,ENVX,3690,Electrical Equipment
+1828536,NRGV,3690,Electrical Equipment
+1828791,DSP,7370,Computer Software
+1828962,CRCT,3559,Machinery
+1829311,BMNR,6199,Banking
+1829576,CARE,6021,Banking
+1830033,PCT,2821,Chemicals
+1830043,BMBL,7370,Computer Software
+1830081,RUM,7370,Computer Software
+1830214,DNA,2836,Pharmaceutical Products
+1831097,AGL,8090,Healthcare
+1831481,SOC,1311,Petroleum and Natural Gas
+1831651,SHLS,3674,Electronic Equipment
+1831828,VERA,2834,Pharmaceutical Products
+1831915,CTKB,3826,Measuring and Control Equipment
+1832332,AVAH,8082,Healthcare
+1832466,ALHC,6324,Insurance
+1832483,SERV,3569,Machinery
+1833756,DRS,3812,Electronic Equipment
+1833835,PSFE,7389,Business Services
+1834488,NABL,7372,Computer Software
+1834489,GENI,7990,Entertainment
+1834584,CPNG,5961,Retail
+1834622,HAYW,3580,Machinery
+1835632,MRVL,3674,Electronic Equipment
+1835830,KVYO,7372,Computer Software
+1835856,BETR,6163,Banking
+1836833,PL,3663,Electronic Equipment
+1836981,BBAI,7372,Computer Software
+1838359,RGTI,7371,Computer Software
+1838406,BKV,1311,Petroleum and Natural Gas
+1839341,CORZ,6199,Banking
+1839839,JBI,3442,Construction Materials
+1840856,SOUN,7372,Computer Software
+1841156,PAY,7389,Business Services
+1841387,CADL,2836,Pharmaceutical Products
+1841408,DAVE,6199,Banking
+1841666,APA,1311,Petroleum and Natural Gas
+1841925,INDI,3674,Electronic Equipment
+1841968,RPC,6282,Trading
+1842022,DTM,4922,Utilities
+1842295,MAZE,2836,Pharmaceutical Products
+1844452,LUNR,3812,Electronic Equipment
+1844862,SLDP,3690,Electrical Equipment
+1845097,AMBP,3411,Shipping Containers
+1845257,LFST,8000,Healthcare
+1845815,PAYO,7389,Business Services
+1846069,NXDR,7370,Computer Software
+1846253,OABI,8731,Business Services
+1846576,FIGS,2300,Apparel
+1846832,DLO,7389,Business Services
+1847367,ALMS,2834,Pharmaceutical Products
+1847398,NECB,6036,Banking
+1847590,BWMN,8742,Business Services
+1849056,OKLO,4911,Utilities
+1849253,RYAN,6411,Insurance
+1849396,NEXN,7370,Computer Software
+1849635,DJT,7370,Computer Software
+1851003,ZETA,7372,Computer Software
+1852131,NXT,3674,Electronic Equipment
+1852244,GXO,4700,Transportation
+1852353,DC,1000,Non-Metallic and Industrial Metal Mining
+1853145,EVCM,7372,Computer Software
+1853868,FRVO,4911,Utilities
+1855747,BLND,7370,Computer Software
+1856314,YOU,7372,Computer Software
+1856485,SLVM,2621,Business Supplies
+1856525,CNM,5099,Wholesale
+1857154,DNUT,5400,Retail
+1857475,DOLE,100,Agriculture
+1857816,GCT,5961,Retail
+1858681,APO,6282,Trading
+1858985,ONON,3021,Apparel
+1859392,GLXY,6211,Trading
+1860160,FLY,3760,Defense
+1860543,CDRE,3842,Medical Equipment
+1861107,CBLL,3845,Medical Equipment
+1862461,REAX,6531,Real Estate
+1863127,TYRA,2834,Pharmaceutical Products
+1865631,NN,3812,Electronic Equipment
+1865782,BTSG,8082,Healthcare
+1866175,CRGY,1311,Petroleum and Natural Gas
+1866364,BULL,6211,Trading
+1866581,BROS,5810,"Restaurants, Hotels, Motels"
+1866633,CCSI,7372,Computer Software
+1866692,AMPL,7372,Computer Software
+1867072,KD,7373,Computer Software
+1867096,XERS,2834,Pharmaceutical Products
+1867949,REFI,6798,Trading
+1868159,LINE,6798,Trading
+1868275,CEG,4911,Utilities
+1868279,AVBP,2834,Pharmaceutical Products
+1868941,FLNC,3690,Electrical Equipment
+1869198,LTH,7997,Entertainment
+1871509,PTLO,5812,"Restaurants, Hotels, Motels"
+1872195,BLSH,6199,Banking
+1872789,EMBC,3841,Medical Equipment
+1873529,KLC,8351,Personal Services
+1873835,IMMX,2834,Pharmaceutical Products
+1874071,PDLB,6035,Banking
+1874178,RIVN,3711,Automobiles and Trucks
+1874315,SATL,3663,Electronic Equipment
+1875444,ARHS,5712,Retail
+1875558,NVCT,2834,Pharmaceutical Products
+1876042,CRCL,6199,Banking
+1877184,KMTS,3841,Medical Equipment
+1877322,ESAB,3569,Machinery
+1877787,ZGN,2300,Apparel
+1878057,SGHC,7990,Entertainment
+1878848,IREN,6199,Banking
+1879016,IE,1000,Non-Metallic and Industrial Metal Mining
+1880319,PRM,2800,Chemicals
+1880661,TPG,6282,Trading
+1881487,ACDC,1389,Petroleum and Natural Gas
+1883313,SVV,5900,Retail
+1883685,DKNG,7990,Entertainment
+1886428,SLDE,6331,Insurance
+1888447,EE,4924,Utilities
+1889539,CRBG,6311,Insurance
+1891101,BRCC,2080,Beer & Liquor
+1894562,PRME,2836,Pharmaceutical Products
+1895262,NE,1381,Petroleum and Natural Gas
+1897762,INGM,5045,Wholesale
+1899123,BTDR,6199,Banking
+1899287,AMPX,3690,Electrical Equipment
+1899883,FIP,4011,Transportation
+1901440,ULS,8734,Business Services
+1902733,NCNO,7372,Computer Software
+1903870,AFRI,2040,Food Products
+1906324,QDEL,2835,Pharmaceutical Products
+1907108,LXEO,2836,Pharmaceutical Products
+1907982,QBTS,7374,Business Services
+1915657,DINO,4610,Transportation
+1920406,ASST,6199,Banking
+1921865,ASPI,2890,Chemicals
+1921963,ATMU,3714,Automobiles and Trucks
+1922446,DEC,1311,Petroleum and Natural Gas
+1923891,NNE,4911,Utilities
+1925283,LCLN,6282,Trading
+1928446,GRNT,1311,Petroleum and Natural Gas
+1929561,RXO,4700,Transportation
+1932393,GEHC,3844,Medical Equipment
+1933414,MLYS,2834,Pharmaceutical Products
+1934850,FG,6311,Insurance
+1935979,BHVN,2834,Pharmaceutical Products
+1937653,ZYME,2834,Pharmaceutical Products
+1937926,BAM,6282,Trading
+1941365,MBC,2511,Consumer Goods
+1943896,RBRK,7372,Computer Software
+1944013,CR,3490,Construction Materials
+1944048,KVUE,2844,Consumer Goods
+1944558,VTS,1311,Petroleum and Natural Gas
+1947244,USGO,1040,Precious Metals
+1951089,CRML,1000,Non-Metallic and Industrial Metal Mining
+1952073,MSGE,7990,Entertainment
+1952976,NLOP,6798,Trading
+1953926,ZBIO,2834,Pharmaceutical Products
+1955520,KNF,1400,Non-Metallic and Industrial Metal Mining
+1956955,UMAC,3663,Electronic Equipment
+1957132,SN,3630,Consumer Goods
+1958086,CLB,1389,Petroleum and Natural Gas
+1958140,BATRA,7900,Entertainment
+1958217,LZM,1000,Non-Metallic and Industrial Metal Mining
+1959455,HSHP,4412,Transportation
+1964333,BHRB,6021,Banking
+1964738,SOLV,3841,Medical Equipment
+1964789,HUT,6199,Banking
+1965040,FTRE,8071,Healthcare
+1967649,VSTS,5190,Wholesale
+1967680,VLTO,3825,Measuring and Control Equipment
+1968487,WS,3310,Steel Works Etc
+1968915,PHIN,3714,Automobiles and Trucks
+1970622,USAR,1000,Non-Metallic and Industrial Metal Mining
+1971213,SBGI,4833,Communication
+1973266,TKO,7900,Entertainment
+1973832,AU,1040,Precious Metals
+1974138,NATL,3578,Computers
+1977102,BIRK,3140,Apparel
+1979330,NBBK,6036,Banking
+1981535,SBET,6199,Banking
+1981599,CTRI,4923,Utilities
+1981792,HHH,6798,Trading
+1984060,AESI,1311,Petroleum and Natural Gas
+1984086,SEPN,2834,Pharmaceutical Products
+1988894,AS,2300,Apparel
+1990354,WAY,7373,Computer Software
+1991792,CGON,2836,Pharmaceutical Products
+1992243,TE,3674,Electronic Equipment
+1993004,NWE,4931,Utilities
+1996810,GEV,3600,Electrical Equipment
+1996862,BG,2070,Food Products
+1997350,ARX,6411,Insurance
+1997464,MRX,6200,Trading
+1999001,FUN,7900,Entertainment
+1999480,ANRO,2834,Pharmaceutical Products
+2000178,LOAR,3728,Aircraft
+2001184,PACS,8051,Healthcare
+2002473,BOW,6331,Insurance
+2005951,SW,2650,Shipping Containers
+2007825,INFQ,7374,Business Services
+2007919,INBX,2836,Pharmaceutical Products
+2009684,SEG,7990,Entertainment
+2011286,AMTM,7389,Business Services
+2011514,AVR,3842,Medical Equipment
+2011641,FERG,5070,Wholesale
+2012383,BLK,6211,Trading
+2012593,RAPP,2834,Pharmaceutical Products
+2013745,CLMT,2911,Petroleum and Natural Gas
+2014596,CON,8093,Healthcare
+2015845,ECG,1531,Construction
+2017206,MRP,6500,Real Estate
+2018064,TTGT,4822,Communication
+2019410,CAI,8071,Healthcare
+2020795,UNIT,4813,Communication
+2022626,UPB,2834,Pharmaceutical Products
+2023554,SNDK,3572,Computers
+2023658,BCAX,2834,Pharmaceutical Products
+2025410,SARO,3724,Aircraft
+2027317,CURB,6500,Real Estate
+2029118,INR,1311,Petroleum and Natural Gas
+2030781,SAIL,7372,Computer Software
+2032966,TIC,7389,Business Services
+2033535,CMDB,4400,Transportation
+2035149,FLOC,3533,Machinery
+2035304,TTAM,1400,Non-Metallic and Industrial Metal Mining
+2035832,AKTS,2834,Pharmaceutical Products
+2036042,SION,2834,Pharmaceutical Products
+2039497,RHLD,6199,Banking
+2040127,KRMN,3728,Aircraft
+2041385,RAL,3823,Measuring and Control Equipment
+2042022,WYFI,6199,Banking
+2042694,PRMB,2080,Beer & Liquor
+2046386,MDLN,3841,Medical Equipment
+2048271,WSHP,5900,Retail
+2048519,AEBI,3531,Machinery
+2052568,LGN,1700,Construction
+2052959,LION,7812,Entertainment
+2054696,NIQ,7370,Computer Software
+2057463,GLIBK,4841,Communication
+2058873,Q,3674,Electronic Equipment
+2062583,MMED,3841,Medical Equipment
+2064124,FIGR,6163,Banking
+2064953,SOLS,2800,Chemicals
+2065601,CBC,6022,Banking
+2065636,MWH,1600,Construction
+2067129,NP,6411,Insurance
+2067876,VSNT,4833,Communication
+2071778,FRMI,6798,Trading
+2074176,VNOM,1311,Petroleum and Natural Gas
+2078008,VGNT,3714,Automobiles and Trucks
+2078416,LLYVK,7900,Entertainment
+2078856,PURR,6199,Banking
+2079999,CDNL,1600,Construction
+2080126,FPS,3620,Electrical Equipment
+2082247,FDXF,4513,Transportation
+2082866,PNFP,6021,Banking
+2083785,SUNB,7359,Business Services
+2086587,YSS,3760,Defense
+2086771,ELE,1040,Precious Metals
+2088281,MFP,3580,Machinery
+2088896,XE,3443,Fabricated Products
+2089271,HONA,3724,Aircraft
+2090312,MBGL,7389,Business Services
+2091349,TRAX,2834,Pharmaceutical Products
+2093101,RNA,2834,Pharmaceutical Products
+2096997,KLRA,2834,Pharmaceutical Products
+2100161,BXDC,6500,Real Estate
+2100805,JAN,6798,Trading
+2105139,ADIG,5072,Wholesale
+2109150,INIO,3621,Electrical Equipment
+2110105,QNT,7373,Computer Software
+2114044,COAG,2836,Pharmaceutical Products
+2119322,DMRC,7373,Computer Software

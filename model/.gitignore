@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.parquet
+!scores/*.parquet
+edgar_cache.db*
+work/
+results/
+holdings*.csv
+prices*.csv
