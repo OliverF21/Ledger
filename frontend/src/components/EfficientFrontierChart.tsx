@@ -43,12 +43,16 @@ function niceTicksAndDomain([lo, hi]: [number, number]): { domain: [number, numb
   return { domain: [lo, hi], ticks }
 }
 
+// At least this many percentage points on each axis, so that a small difference does not look like a large one
+const MIN_AXIS_RANGE = 4
+
 function zoomedDomain(values: number[], padFrac: number): { domain: [number, number]; ticks: number[] } {
   if (values.length === 0) return { domain: [0, 1], ticks: [0, 1] }
   const lo = Math.min(...values)
   const hi = Math.max(...values)
-  const range = Math.max(hi - lo, 1)
-  return niceTicksAndDomain([lo - range * padFrac, hi + range * padFrac])
+  const range = Math.max(hi - lo, MIN_AXIS_RANGE)
+  const spare = (range - (hi - lo)) / 2 + range * padFrac
+  return niceTicksAndDomain([lo - spare, hi + spare])
 }
 
 function fmtPct1(n: number): string {
@@ -177,13 +181,6 @@ export default function EfficientFrontierChart({ frontierPoints, markers }: Prop
         style={{ overflow: 'visible' }}
         aria-hidden="true"
       >
-        <defs>
-          <linearGradient id="frontierLine" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#82a9f2" stopOpacity="0.35" />
-            <stop offset="55%" stopColor="#82a9f2" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#82a9f2" stopOpacity="1" />
-          </linearGradient>
-        </defs>
 
         {yTicks.map(tick => (
           <g key={`y${tick}`}>
@@ -202,7 +199,7 @@ export default function EfficientFrontierChart({ frontierPoints, markers }: Prop
         <text x={(left + width - right) / 2} y={height - 3} textAnchor="middle" fontSize="9" fill="rgba(255,255,255,0.3)" letterSpacing="0.12em">VOLATILITY</text>
 
         {line && (
-          <path d={line} fill="none" stroke="url(#frontierLine)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="ledger-draw-short" />
+          <path d={line} fill="none" stroke="#82a9f2" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="ledger-draw-short" />
         )}
 
         {markers.map(marker => {
