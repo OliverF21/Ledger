@@ -1,0 +1,10 @@
+# Python 3.13. Install with: py -3.13 -m venv .venv && .venv\Scripts\pip install -r requirements.txt
+edgartools==5.60.0
+yfinance==1.7.0
+numpy==2.5.3
+pandas==3.0.6
+SQLAlchemy==2.1.3
+pyarrow==25.0.1
+requests==2.34.2
+matplotlib==3.11.2
+scipy==1.18.1
