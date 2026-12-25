@@ -101,9 +101,9 @@ mcp = FastMCP(
         "- budget_status — budget vs actual\n"
         "- recurring_subscriptions — recurring charges\n"
         "- investment_performance — portfolio metrics\n"
-        "- portfolio_optimization — suggested allocation (Max Sharpe + Max Quadratic "
-        "Utility + efficient frontier); empty unless the user has advanced optimization "
-        "enabled in Settings\n"
+        "- portfolio_optimization — suggested weights for the single stocks around the "
+        "user's S&P 500 share (highest Sharpe); empty unless the user has advanced "
+        "optimization enabled in Settings\n"
         "- transaction_search — evidence rows\n"
         "- net_worth_data — net worth history and account breakdown (JSON)\n"
         "- trends_data — monthly spending vs income series (JSON)\n\n"
@@ -722,12 +722,16 @@ def get_investment_performance(
 
 @mcp.tool(name="portfolio_optimization", tags={"analytics", "investments"})
 def portfolio_optimization() -> PortfolioOptimizationResult:
-    """Suggested portfolio allocation (Max Sharpe, Max Quadratic Utility, and
-    an efficient frontier), computed from the user's current holdings and
-    preferences. Returns empty objectives/advanced_enabled=False unless the
-    user has advanced optimization enabled in Settings -- there is no
-    separate, always-on basic engine. Read-only -- structured metrics only,
-    no generated explanation; summarize/explain the numbers yourself."""
+    """Suggested weights for the portfolio the user holds, the same numbers the
+    Investments page shows. Single stocks are optimized for the highest Sharpe
+    ratio around the share held in the market (VOO and other S&P 500 funds, one
+    position, set by the user); other funds keep their weight; crypto is left
+    out. Expected return = cash + beta x the market's long-run premium + a small
+    factor tilt, never past returns. Reweighting mostly lowers risk and does not
+    promise higher returns; do not claim more. Always pass on clip_log and the
+    industry warnings. frontier_points is the same optimization at other market
+    shares. Empty objectives with advanced_enabled=True means no suggestion.
+    Read-only."""
     with ledger_session() as db:
         data = build_optimization_suggestion(db)
         return PortfolioOptimizationResult(
@@ -740,12 +744,16 @@ def portfolio_optimization() -> PortfolioOptimizationResult:
                 )
                 for o in data.objectives
             ],
+            holdings=[vars(t) for t in data.tickers],
+            current_expected_return_pct=data.current_expected_return_pct,
+            current_volatility_pct=data.current_volatility_pct,
+            current_sharpe=data.current_sharpe,
+            max_market_share_pct=data.max_market_share_pct,
+            model_as_of=data.model_as_of,
+            model_stale=data.model_stale,
+            industry_warnings=data.industry_warnings,
+            suggested_industry_warnings=data.suggested_industry_warnings,
             frontier_points=data.frontier_points,
-            # data.random_portfolios (a ~1500-point Monte Carlo backdrop cloud
-            # for the frontier chart) is deliberately NOT exposed here: it's a
-            # rendering-only artifact with no analytical content beyond what
-            # frontier_points/objectives already carry -- including it would
-            # just burn tokens for an LLM caller with nothing to explain.
             sector_breakdown=data.sector_breakdown,
             clip_log=data.clip_log,
             data_points=data.data_points,

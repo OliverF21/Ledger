@@ -1,14 +1,7 @@
 # backend/app/services/price_matrix_service.py
 """
-Price/weight data access + basic portfolio stats: resolves which held
-tickers have usable price history, builds the date-aligned price matrix used
-for mean/covariance estimation, computes current portfolio weights from
-holdings, and derives annualized expected return/volatility/Sharpe from a
-weight vector.
-
-Extracted from optimization_service.py (previously private, `_`-prefixed
-helpers) into its own module so other services can depend on this data-access
-layer without reaching into optimization_service.py's private API.
+Price and holding data for the optimizer: which held tickers there are, their value today, and the date-aligned price matrix
+the risk matrix is measured on.
 """
 from __future__ import annotations
 
@@ -23,21 +16,6 @@ from app.services.investment_service import (
     account_gross_holdings,
     scaled_holding_market_value,
 )
-from app.services.portfolio_math_service import TRADING_DAYS_PER_YEAR
-
-# NOTE: this is 252 (trading days), NOT risk_service.py's 365. That module's
-# series is a daily BalanceSnapshot (observed every calendar day regardless
-# of market hours -- see its own TRADING_DAYS_PER_YEAR comment). This
-# module's series is MarketPrice rows, which for equities/ETFs exist only on
-# actual trading days (confirmed via app/price_provider.py's yf.download()
-# call, which returns no weekend/holiday rows) -- roughly 252/year, not 365.
-# Annualizing a per-trading-day mean/variance by calendar days overstates
-# both by ~365/252 (~1.45x return, ~1.20x volatility), which is exactly the
-# bug that made this engine's Sharpe ratios implausible (50+) compared to
-# the reference mockup script's pypfopt-based numbers (pypfopt defaults to
-# 252 internally). Re-exported from portfolio_math_service so this and
-# optimization_service.py/efficient_frontier_service.py can't drift apart
-# from each other again the way they did before.
 
 
 def priceable_tickers(db: Session, tickers: list[str], start: date, end: date) -> list[str]:
@@ -89,8 +67,7 @@ def price_matrix(db: Session, tickers: list[str], start: date, end: date) -> tup
     its own inception date (previously an intersection of dates common to
     every ticker did exactly that -- a single ~30-day-old ticker collapsed a
     3-year lookback for the whole book to ~30 days). Downstream consumers
-    (portfolio_math_service.ledoit_wolf_shrinkage, and the nanmean in
-    optimization_service.py) are NaN-aware: covariance is estimated pairwise
+    (portfolio_engine.ledoit_wolf_shrinkage) is NaN-aware: covariance is estimated pairwise
     per asset pair, using only the dates where BOTH have a real observation.
     """
     rows = (
@@ -141,11 +118,7 @@ def price_returns(prices: np.ndarray) -> np.ndarray:
 def current_dollar_values(
     db: Session, account_ids: list[int], tickers: list[str], *, exclude_crypto: bool = False
 ) -> dict[str, float]:
-    """Current market value per ticker, in dollars -- the raw figure
-    `current_weights` below normalizes into a percentage. Exposed separately
-    so callers that need the dollar amount (e.g. showing "$X -> $Y" next to
-    a suggested reallocation) aren't stuck re-deriving it from a percentage
-    and a total they'd otherwise have to recompute themselves."""
+    """Current market value per ticker, in dollars."""
     accounts_by_id = {a.id: a for a in _investment_accounts(db) if a.id in account_ids}
     holdings = (
         db.query(Holding)
@@ -173,20 +146,3 @@ def current_dollar_values(
             value = float(h.institution_value or 0) * net / gross_by_account[h.account_id]
         value_by_ticker[h.security.ticker_symbol] += value
     return value_by_ticker
-
-
-def current_weights(db: Session, account_ids: list[int], tickers: list[str]) -> dict[str, float]:
-    value_by_ticker = current_dollar_values(db, account_ids, tickers)
-    total = sum(value_by_ticker.values())
-    if total <= 0:
-        return {t: 0.0 for t in tickers}
-    return {t: v / total * 100 for t, v in value_by_ticker.items()}
-
-
-def portfolio_stats(
-    weights: np.ndarray, mean_returns: np.ndarray, cov: np.ndarray, risk_free_rate_pct: float
-) -> tuple[float, float, float | None]:
-    expected_return = float(np.dot(weights, mean_returns)) * TRADING_DAYS_PER_YEAR
-    volatility = float(np.sqrt(weights @ cov @ weights)) * np.sqrt(TRADING_DAYS_PER_YEAR)
-    sharpe = (expected_return - risk_free_rate_pct / 100) / volatility if volatility > 0 else None
-    return expected_return * 100, volatility * 100, sharpe

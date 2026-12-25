@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 from app.models import Base, SectorConstraint, User  # noqa: E402
 from app.services import model_file_service  # noqa: E402
+from app.services.optimization_service import build_optimization_suggestion  # noqa: E402
 from tests.optimizer_fixtures import MODEL, seed  # noqa: E402
 
 
@@ -166,7 +167,6 @@ def test_optimize_endpoint_shape(client, book):
     market = next(t for t in body["tickers"] if t["ticker"] == "VOO")
     assert market["label"] == "Market (S&P 500)" and market["holds"] == ["VOO"]
     assert body["max_market_share_pct"] == 100  # nothing but stocks and the market
-    assert body["random_portfolios"] is None and body["cap_relaxed"] is None
     for row in body["sector_breakdown"]:
         assert set(row) == {"sector", "weight_pct", "floor_pct", "cap_pct"}
 
@@ -177,3 +177,10 @@ def test_optimize_endpoint_explains_a_limit_that_cannot_be_met(client, db_sessio
     body = client.get("/api/investments/risk/optimize").json()
     assert body["objectives"] == [] and body["suggested_sharpe"] is None
     assert any("unheldsector" in (e["reason"] or "") for e in body["clip_log"])
+
+
+def test_api_shows_the_same_numbers_as_the_service(client, db_session, book):
+    body = client.get("/api/investments/risk/optimize").json()
+    data = build_optimization_suggestion(db_session)
+    assert body["tickers"] == [vars(t) for t in data.tickers]
+    assert body["suggested_sharpe"] == data.suggested_sharpe and body["frontier_points"] == data.frontier_points

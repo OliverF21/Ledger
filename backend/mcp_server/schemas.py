@@ -223,7 +223,16 @@ class ObjectiveResult(BaseModel):
 class PortfolioOptimizationResult(BaseModel):
     advanced_enabled: bool
     position_cap_pct: float
-    objectives: list[ObjectiveResult]
+    objectives: list[ObjectiveResult]  # at most one, max_sharpe
+    holdings: list[dict]  # today's portfolio, also when there is no suggestion
+    current_expected_return_pct: float | None
+    current_volatility_pct: float | None
+    current_sharpe: float | None
+    max_market_share_pct: float | None
+    model_as_of: str | None
+    model_stale: bool
+    industry_warnings: list[str]
+    suggested_industry_warnings: list[str]
     frontier_points: list[dict] | None
     sector_breakdown: list[dict] | None
     clip_log: list[dict]

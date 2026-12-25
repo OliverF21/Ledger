@@ -219,7 +219,7 @@ def test_sector_constraint_sector_name_is_normalized_server_side(client, auth_he
     sector_data_provider._norm_sector_name produces for TickerClassification's
     sector keys -- lowercased with underscores, spaces and hyphens stripped.
 
-    clip_sector_bounds matches constraints to exposure-matrix columns by
+    The optimizer matches constraints to exposure-matrix columns by
     exact string equality, so an unnormalized name is a constraint that
     silently never applies to anything. The frontend normalizes before
     calling, but the API is reachable without it.
@@ -259,7 +259,7 @@ def test_sector_constraint_duplicate_check_uses_the_normalized_name(client, auth
 
 def test_ticker_constraint_name_is_not_normalized(client, auth_headers):
     """The sector normalization must NOT leak onto tickers: they're matched
-    against synced uppercase symbols (build_ticker_bounds), a different
+    against synced uppercase symbols (in optimization_service), a different
     convention entirely. Lowercasing "VOO" to "voo" would break exactly the
     matching it's meant to help."""
     created = client.post(

@@ -85,7 +85,7 @@ const SECTORS: { key: string; label: string; sp500WeightPct: number }[] = [
 // Tickers have no existing search/entry convention elsewhere in this app --
 // they're only ever displayed (sourced from synced holdings), never manually
 // typed. Backend ticker-constraint matching is an exact string match against
-// synced ticker symbols (build_ticker_bounds in sector_constraint_service.py),
+// synced ticker symbols (_ticker_limits in optimization_service.py),
 // which are uppercase (e.g. "VOO", "AAPL"). Uppercase-on-blur keeps
 // user-typed input consistent with that without being intrusive while typing.
 function normalizeTicker(raw: string): string {

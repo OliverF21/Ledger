@@ -1,6 +1,6 @@
 """
 Optimization preferences + sector/ticker constraint CRUD, backing the
-advanced Black-Litterman optimizer's user-configurable inputs (see
+optimizer's user-configurable inputs (see
 app/services/optimization_service.py):
 - GET/PUT /investments/optimization-settings         : the three User.optimization_*
   preference columns (advanced_enabled, position_cap_pct, concentration_strength)
@@ -31,8 +31,7 @@ def _validate_floor_cap(floor_pct: float, cap_pct: float) -> None:
     whose floor/cap semantics are identical.
 
     This is load-bearing, not cosmetic: both floor/cap pairs flow straight
-    into scipy.optimize.minimize's `bounds` (via
-    sector_constraint_service.build_ticker_bounds / clip_sector_bounds), and
+    into the optimizer's bounds, and
     scipy raises `ValueError: An upper bound is less than the corresponding
     lower bound` on an inverted pair -- uncaught, that surfaced as an HTTP
     500 from /api/investments/risk/optimize, i.e. one bad slider drag in the
@@ -143,7 +142,7 @@ class SectorConstraintPayload(BaseModel):
         # TickerClassification.sector_weights_json.
         #
         # That shared origin is the whole point:
-        # sector_constraint_service.clip_sector_bounds matches constraints to
+        # optimization_service matches constraints to
         # exposure-matrix columns by exact string equality, so a constraint
         # stored as "Financial Services" can never match a classification
         # stored as "financialservices" -- it just silently does nothing
@@ -161,7 +160,7 @@ class SectorConstraintPayload(BaseModel):
         #
         # Deliberately NOT applied to TickerConstraintPayload: tickers are
         # matched against synced uppercase symbols, a different convention
-        # (see build_ticker_bounds).
+        # (see _ticker_limits in optimization_service).
         self.sector = _norm_sector_name(self.sector)
         _validate_floor_cap(self.floor_pct, self.cap_pct)
         return self

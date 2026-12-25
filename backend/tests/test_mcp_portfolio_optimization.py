@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 
 from app.models import Base, User  # noqa: E402
 from app.services import model_file_service  # noqa: E402
+from app.services.optimization_service import build_optimization_suggestion  # noqa: E402
 from mcp_server import server as mcp_server_module  # noqa: E402
 from tests.optimizer_fixtures import DAYS, MODEL, seed  # noqa: E402
 
@@ -105,3 +106,14 @@ def test_portfolio_optimization_tool_disabled_toggle_returns_empty_result(db_ses
     assert result.advanced_enabled is False
     assert result.insufficient_data is False
     assert result.objectives == []
+
+
+def test_tool_shows_the_same_numbers_as_the_service(db_session, patch_ledger_session):
+    seed(db_session, BOOK)
+
+    tool, data = mcp_server_module.portfolio_optimization(), build_optimization_suggestion(db_session)
+
+    assert tool.holdings == [vars(t) for t in data.tickers]
+    assert (tool.current_sharpe, tool.objectives[0].sharpe) == (data.current_sharpe, data.suggested_sharpe)
+    assert tool.frontier_points == data.frontier_points
+    assert (tool.model_as_of, tool.industry_warnings) == (data.model_as_of, data.industry_warnings)

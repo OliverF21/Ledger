@@ -233,12 +233,6 @@ export interface FrontierPoint {
   return_pct: number
 }
 
-export interface RandomPortfolioPoint {
-  volatility_pct: number
-  return_pct: number
-  sharpe: number
-}
-
 export interface SectorBreakdownRow {
   sector: string
   weight_pct: number
@@ -246,17 +240,9 @@ export interface SectorBreakdownRow {
   cap_pct: number
 }
 
-// Shared by cap_relaxed (a single entry-or-null, from relax_position_cap_if_needed)
-// and clip_log (a list of entries, from clip_sector_bounds) -- two different
-// producers with different shapes, hence every field is optional rather than
-// this being two types. Mirrors backend ClipLogEntry (routes/portfolio_risk.py).
+/** A note about the suggestion, such as a limit that could not be met. */
 export interface ClipLogEntry {
-  sector: string | null
-  requested_floor: number | null
-  clipped_to: number | null
-  requested_cap: number | null
-  relaxed_to: number | null
-  reason: string | null
+  reason: string
 }
 
 export interface OptimizationSuggestion {
@@ -276,10 +262,8 @@ export interface OptimizationSuggestion {
   model_stale: boolean
   industry_warnings: string[]
   suggested_industry_warnings: string[]
-  cap_relaxed: ClipLogEntry | null
   objectives: ObjectiveResponse[]
   frontier_points: FrontierPoint[] | null
-  random_portfolios: RandomPortfolioPoint[] | null
   sector_breakdown: SectorBreakdownRow[] | null
   clip_log: ClipLogEntry[]
 }

@@ -91,12 +91,6 @@ class FrontierPoint(BaseModel):
     return_pct: float
 
 
-class RandomPortfolioPoint(BaseModel):
-    volatility_pct: float
-    return_pct: float
-    sharpe: float
-
-
 class SectorBreakdownRow(BaseModel):
     sector: str
     weight_pct: float
@@ -105,16 +99,7 @@ class SectorBreakdownRow(BaseModel):
 
 
 class ClipLogEntry(BaseModel):
-    """Shared by cap_relaxed (a single dict-or-None from
-    relax_position_cap_if_needed) and clip_log (a list of dicts from
-    clip_sector_bounds) -- two different producers with different shapes,
-    hence every field is Optional rather than this being two models."""
-    sector: Optional[str] = None
-    requested_floor: Optional[float] = None
-    clipped_to: Optional[float] = None
-    requested_cap: Optional[float] = None
-    relaxed_to: Optional[float] = None
-    reason: Optional[str] = None
+    reason: str  # a note to the user about the suggestion
 
 
 class OptimizationResponse(BaseModel):
@@ -134,10 +119,8 @@ class OptimizationResponse(BaseModel):
     model_stale: bool = False
     industry_warnings: list[str] = []
     suggested_industry_warnings: list[str] = []
-    cap_relaxed: Optional[ClipLogEntry]
     objectives: list[ObjectiveResponse]
     frontier_points: Optional[list[FrontierPoint]]
-    random_portfolios: Optional[list[RandomPortfolioPoint]]
     sector_breakdown: Optional[list[SectorBreakdownRow]]
     clip_log: list[ClipLogEntry]
 
@@ -163,7 +146,6 @@ async def get_optimization(lookback_days: int = Query(DEFAULT_LOOKBACK_DAYS, ge=
             model_stale=data.model_stale,
             industry_warnings=data.industry_warnings,
             suggested_industry_warnings=data.suggested_industry_warnings,
-            cap_relaxed=ClipLogEntry(**data.cap_relaxed) if data.cap_relaxed is not None else None,
             objectives=[
                 ObjectiveResponse(
                     name=o.name,
@@ -176,9 +158,6 @@ async def get_optimization(lookback_days: int = Query(DEFAULT_LOOKBACK_DAYS, ge=
             ],
             frontier_points=(
                 [FrontierPoint(**p) for p in data.frontier_points] if data.frontier_points is not None else None
-            ),
-            random_portfolios=(
-                [RandomPortfolioPoint(**p) for p in data.random_portfolios] if data.random_portfolios is not None else None
             ),
             sector_breakdown=(
                 [SectorBreakdownRow(**r) for r in data.sector_breakdown] if data.sector_breakdown is not None else None

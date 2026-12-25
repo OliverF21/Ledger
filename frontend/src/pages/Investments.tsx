@@ -666,7 +666,7 @@ export default function Investments() {
         </GlassCard>
       )}
 
-      {/* Suggested allocation — Black-Litterman engine on main. */}
+      {/* Suggested weights around the market share the user sets */}
       {!optimizationLoading && optimization && (
         optimizationPrefs?.advanced_enabled ? (
           <div className="flex gap-4 items-stretch h-[min(26rem,calc(100dvh-7rem))]">

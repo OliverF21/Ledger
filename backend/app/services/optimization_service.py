@@ -85,10 +85,8 @@ class OptimizationData:
     model_stale: bool = False
     industry_warnings: list[str] = field(default_factory=list)  # today's portfolio
     suggested_industry_warnings: list[str] = field(default_factory=list)
-    cap_relaxed: dict | None = None
     objectives: list[ObjectiveResult] = field(default_factory=list)
     frontier_points: list[dict] | None = None
-    random_portfolios: list[dict] | None = None
     sector_breakdown: list[dict] | None = None
     clip_log: list[dict] = field(default_factory=list)
 

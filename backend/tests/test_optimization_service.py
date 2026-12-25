@@ -65,7 +65,6 @@ def test_stock_inside_voo_counts_toward_the_company_limit(new_db):
     assert w["NVDA"] + 0.08 * w["VOO"] <= 10.01  # 60% VOO already holds 4.8% NVDA
     assert w["VOO"] == 60.0 and "was used" not in notes(data)
     assert [o.name for o in data.objectives] == ["max_sharpe"]
-    assert data.random_portfolios is None
 
 
 def test_past_gains_do_not_change_the_expected_return(new_db):
