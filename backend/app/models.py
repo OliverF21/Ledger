@@ -65,6 +65,7 @@ class User(Base):
     optimization_advanced_enabled = Column(Boolean, nullable=False, default=False)
     optimization_position_cap_pct = Column(Numeric(5, 2), nullable=False, default=10.0)
     optimization_concentration_strength = Column(Numeric(3, 2), nullable=False, default=0.5)
+    optimization_market_share_pct = Column(Numeric(5, 2), nullable=True)  # NULL = keep today's share
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

@@ -66,12 +66,14 @@ class OptimizationSettingsResponse(BaseModel):
     advanced_enabled: bool
     position_cap_pct: float
     concentration_strength: float
+    market_share_pct: float | None  # share in the market (S&P 500) the user wants; null = keep today's
 
 
 class OptimizationSettingsUpdate(BaseModel):
     advanced_enabled: bool | None = None
     position_cap_pct: float | None = Field(default=None, gt=0, le=100)
     concentration_strength: float | None = Field(default=None, ge=0, le=1)
+    market_share_pct: float | None = Field(default=None, ge=0, le=100)  # sending null goes back to today's share
 
 
 def _settings_response(user: User) -> OptimizationSettingsResponse:
@@ -96,6 +98,9 @@ def _settings_response(user: User) -> OptimizationSettingsResponse:
             DEFAULT_CONCENTRATION_STRENGTH if user.optimization_concentration_strength is None
             else float(user.optimization_concentration_strength)
         ),
+        market_share_pct=(
+            None if user.optimization_market_share_pct is None else float(user.optimization_market_share_pct)
+        ),
     )
 
 
@@ -115,6 +120,8 @@ async def update_optimization_settings(body: OptimizationSettingsUpdate, db: Ses
             user.optimization_position_cap_pct = body.position_cap_pct
         if body.concentration_strength is not None:
             user.optimization_concentration_strength = body.concentration_strength
+        if "market_share_pct" in body.model_fields_set:
+            user.optimization_market_share_pct = body.market_share_pct
         db.commit()
         return _settings_response(user)
     except Exception as e:

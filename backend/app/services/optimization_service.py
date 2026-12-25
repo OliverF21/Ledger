@@ -70,6 +70,7 @@ class OptimizationData:
     insufficient_data: bool = False
     advanced_enabled: bool = True
     position_cap_pct: float = 0.0
+    max_market_share_pct: float | None = None  # 100 minus the holdings that stay fixed
     cap_relaxed: dict | None = None
     objectives: list[ObjectiveResult] = field(default_factory=list)
     frontier_points: list[dict] | None = None
@@ -203,12 +204,15 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
     strength = user.optimization_concentration_strength
     gamma = 2 * float(DEFAULT_CONCENTRATION_STRENGTH if strength is None else strength)
 
+    share = user.optimization_market_share_pct
+    most = 1 - held[[not moves and k != "VOO" for k, moves in zip(p.keys, a["movable"])]].sum()
+
     exposure, sectors = build_sector_exposure_matrix(db, p.names)
     limits = _sector_limits(db)
     groups = [(c.sector, exposure[:, sectors.index(c.sector)] if c.sector in sectors else np.zeros(len(p.keys)),
                float(c.floor_pct) / 100, float(c.cap_pct) / 100) for c in limits]
     floor, ceiling = _ticker_limits(db, p, a["movable"], notes)
-    options = {"cap": cap, "gamma": gamma, "company": a["company"], "floor": floor, "ceiling": ceiling, "groups": groups}
+    options = {"voo_share": None if share is None else float(share) / 100, "cap": cap, "gamma": gamma, "company": a["company"], "floor": floor, "ceiling": ceiling, "groups": groups}
     inputs = (a["mu"], a["cov"], a["voo"], a["movable"], a["look"])
 
     try:
@@ -254,6 +258,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
         suggested_expected_return_pct=suggested[0], suggested_volatility_pct=suggested[1], suggested_sharpe=suggested[2],
         data_points=p.days,
         position_cap_pct=round(cap * 100, 2),
+        max_market_share_pct=round(float(most) * 100, 2),
         objectives=[ObjectiveResult("max_sharpe", rows, *suggested)] if solved else [],
         sector_breakdown=sector_breakdown,
         clip_log=[{"reason": note} for note in notes],

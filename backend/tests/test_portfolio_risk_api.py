@@ -162,6 +162,7 @@ def test_optimize_endpoint_shape(client, book):
                             "suggested_dollar", "label", "holds"}
     market = next(t for t in body["tickers"] if t["ticker"] == "VOO")
     assert market["label"] == "Market (S&P 500)" and market["holds"] == ["VOO"]
+    assert body["max_market_share_pct"] == 100  # nothing but stocks and the market
     assert body["random_portfolios"] is None and body["cap_relaxed"] is None
     for row in body["sector_breakdown"]:
         assert set(row) == {"sector", "weight_pct", "floor_pct", "cap_pct"}

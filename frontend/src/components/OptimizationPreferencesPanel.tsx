@@ -322,12 +322,14 @@ function SectorConstraintsGrid({ constraints, resettingId, onFloorChange, onCapC
 // Run waits for those writes to finish. The button sits directly under the
 // sliders, so a click in the same moment as the last drag used to start the
 // solve before the PUT committed and the new weights came back identical.
-export default function OptimizationPreferencesPanel({ prefs, updatePrefs, onRun, running, heldTickers = [], className = '' }: {
+export default function OptimizationPreferencesPanel({ prefs, updatePrefs, onRun, running, heldTickers = [], market = null, className = '' }: {
   prefs: OptimizationSettings | null
   updatePrefs: (patch: Partial<OptimizationSettings>) => Promise<OptimizationSettings>
   onRun: () => void | Promise<void>
   running: boolean
   heldTickers?: string[]
+  /** Today's share in the market and the most it can be: what the other funds leave over. */
+  market?: { today: number; max: number } | null
   className?: string
 }) {
   const { data: sectorConstraints, create: createSector, update: updateSector, remove: removeSector } = useSectorConstraints()
@@ -421,6 +423,35 @@ export default function OptimizationPreferencesPanel({ prefs, updatePrefs, onRun
             {error && (
               <div className="text-[11.5px] text-ledger-negative mb-3">
                 {error}
+              </div>
+            )}
+
+            {market && (
+              <div className="mb-[18px]">
+                <RangeSlider
+                  label="Share in the market (S&P 500)"
+                  value={Math.min(Math.round(prefs.market_share_pct ?? market.today), Math.floor(market.max))}
+                  min={0} max={Math.floor(market.max)} step={1}
+                  onChange={v => runMutation(
+                    updatePrefs({ market_share_pct: v }), 'Failed to update optimization preferences',
+                  )}
+                />
+                <div className="flex justify-between items-baseline gap-3 mt-1.5 text-[11px] text-white/40">
+                  <span>You choose this. Only your single stocks are optimized around it.</span>
+                  {prefs.market_share_pct === null ? (
+                    <span className="shrink-0">Keeping today&apos;s share</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="shrink-0 font-semibold text-white/60 hover:text-white"
+                      onClick={() => runMutation(
+                        updatePrefs({ market_share_pct: null }), 'Failed to update optimization preferences',
+                      )}
+                    >
+                      Keep today&apos;s share
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

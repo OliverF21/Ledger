@@ -481,3 +481,12 @@ def test_ticker_constraint_missing_id_returns_404(client, auth_headers):
 
     deleted = client.delete("/api/investments/ticker-constraints/9999", headers=auth_headers)
     assert deleted.status_code == 404
+
+
+def test_market_share_is_empty_by_default_can_be_set_and_cleared(client, db_session):
+    url = "/api/investments/optimization-settings"
+    assert client.get(url).json()["market_share_pct"] is None
+    assert client.put(url, json={"market_share_pct": 55}).json()["market_share_pct"] == 55
+    assert client.put(url, json={"position_cap_pct": 20}).json()["market_share_pct"] == 55  # not sent: kept
+    assert client.put(url, json={"market_share_pct": None}).json()["market_share_pct"] is None
+    assert client.put(url, json={"market_share_pct": 101}).status_code == 422

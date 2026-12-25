@@ -196,3 +196,20 @@ def test_nothing_to_optimize(new_db, holdings):
 def test_disabled_toggle_computes_nothing(new_db):
     data = run(new_db())
     assert data.advanced_enabled is False and data.tickers == [] and data.objectives == []
+
+
+def test_market_ends_at_the_share_set_and_funds_do_not_move(new_db):
+    db = new_db()
+    seed(db, {**BOOK, "QQQ": 1000}, market_share_pct=30)
+    data = run(db)
+    w = weights(data)
+    assert w["VOO"] == 30.0 and w["QQQ"] == weights(data, "current")["QQQ"]
+    assert data.max_market_share_pct == pytest.approx(100 - w["QQQ"], abs=0.01)
+
+
+def test_a_market_share_that_does_not_fit_is_explained(new_db):
+    db = new_db()
+    seed(db, {"VOO": 5000, "QQQ": 5000, "KO": 1000}, market_share_pct=80)
+    data = run(db)
+    assert data.objectives == [] and "VOO can be at most" in notes(data)
+    assert weights(data) == weights(data, "current")

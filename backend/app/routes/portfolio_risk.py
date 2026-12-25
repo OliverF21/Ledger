@@ -122,6 +122,7 @@ class OptimizationResponse(BaseModel):
     insufficient_data: bool
     advanced_enabled: bool
     position_cap_pct: float
+    max_market_share_pct: Optional[float] = None
     cap_relaxed: Optional[ClipLogEntry]
     objectives: list[ObjectiveResponse]
     frontier_points: Optional[list[FrontierPoint]]
@@ -146,6 +147,7 @@ async def get_optimization(lookback_days: int = Query(DEFAULT_LOOKBACK_DAYS, ge=
             insufficient_data=data.insufficient_data,
             advanced_enabled=data.advanced_enabled,
             position_cap_pct=data.position_cap_pct,
+            max_market_share_pct=data.max_market_share_pct,
             cap_relaxed=ClipLogEntry(**data.cap_relaxed) if data.cap_relaxed is not None else None,
             objectives=[
                 ObjectiveResponse(

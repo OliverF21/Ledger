@@ -209,6 +209,8 @@ export interface AllocationWeight {
   suggested_weight_pct: number
   current_dollar: number
   suggested_dollar: number
+  label?: string | null
+  holds?: string[]
 }
 
 export interface ObjectiveResponse {
@@ -262,6 +264,7 @@ export interface OptimizationSuggestion {
   insufficient_data: boolean
   advanced_enabled: boolean
   position_cap_pct: number
+  max_market_share_pct: number | null
   cap_relaxed: ClipLogEntry | null
   objectives: ObjectiveResponse[]
   frontier_points: FrontierPoint[] | null
@@ -322,6 +325,7 @@ export interface OptimizationSettings {
   advanced_enabled: boolean
   position_cap_pct: number
   concentration_strength: number
+  market_share_pct: number | null
 }
 
 export function useOptimizationPreferences() {

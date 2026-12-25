@@ -561,7 +561,7 @@ function routes(url: URL): unknown | undefined {
       return optimizerSuggestion()
 
     case '/api/investments/optimization-settings':
-      return { advanced_enabled: false, position_cap_pct: 10, concentration_strength: 0.5 }
+      return { advanced_enabled: false, position_cap_pct: 10, concentration_strength: 0.5, market_share_pct: null }
 
     case '/api/investments/sector-constraints':
       return []

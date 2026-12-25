@@ -269,6 +269,10 @@ export default function Investments() {
   )
 
   const loading = summaryLoading || holdingsLoading
+  const marketRow = optimization?.tickers.find(t => t.label)
+  const market = marketRow && optimization?.max_market_share_pct != null
+    ? { today: marketRow.current_weight_pct, max: optimization.max_market_share_pct }
+    : null
   const typeAllocationData = summary?.allocation ?? []
   const securityAllocationData = useMemo(
     () => (summary ? buildSecurityAllocation(accounts, summary.total_value) : []),
@@ -622,7 +626,8 @@ export default function Investments() {
               updatePrefs={updateOptimizationPrefs}
               onRun={handleRunOptimization}
               running={runningOptimization}
-              heldTickers={optimization.tickers.map(t => t.ticker)}
+              heldTickers={optimization.tickers.filter(t => !t.label).map(t => t.ticker)}
+              market={market}
             />
             <GlassCard className="flex-1 min-w-0 min-h-0 flex flex-col px-5 py-3.5 h-full" overflow="visible">
               <div className="shrink-0 flex items-start justify-between gap-3">
@@ -678,7 +683,8 @@ export default function Investments() {
             updatePrefs={updateOptimizationPrefs}
             onRun={handleRunOptimization}
             running={runningOptimization}
-            heldTickers={optimization.tickers.map(t => t.ticker)}
+            heldTickers={optimization.tickers.filter(t => !t.label).map(t => t.ticker)}
+              market={market}
           />
         )
       )}
