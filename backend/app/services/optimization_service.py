@@ -35,6 +35,10 @@ MARKET_LABEL = "Market (S&P 500)"
 # A column added to an existing database reads NULL, not its declared default (database._ensure_columns)
 DEFAULT_POSITION_CAP_PCT = 10.0
 DEFAULT_CONCENTRATION_STRENGTH = 0.5
+# The same three rules as model/portfolio.py
+MODEL_MAX_AGE_DAYS = 75  # before the model file is called old
+INDUSTRY_WARNING = 0.20  # of the money, counting what is inside funds
+RISK_WARNING = 1.5  # an industry's share of risk against its share of money
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,12 @@ class TickerWeight:
     suggested_dollar: float
     label: str | None = None  # set for the market position
     holds: list[str] = field(default_factory=list)  # the funds bundled into the market position
+    current_risk_share_pct: float = 0.0  # of the portfolio's ups and downs
+    suggested_risk_share_pct: float = 0.0
+    cash_pct: float = 0.0  # expected return a year = cash + beta part + tilt
+    beta_pct: float = 0.0
+    tilt_pct: float = 0.0
+    no_score: bool = False  # the model has no factor score for it, so its tilt is 0
 
 
 @dataclass(frozen=True)
@@ -71,6 +81,10 @@ class OptimizationData:
     advanced_enabled: bool = True
     position_cap_pct: float = 0.0
     max_market_share_pct: float | None = None  # 100 minus the holdings that stay fixed
+    model_as_of: str | None = None
+    model_stale: bool = False
+    industry_warnings: list[str] = field(default_factory=list)  # today's portfolio
+    suggested_industry_warnings: list[str] = field(default_factory=list)
     cap_relaxed: dict | None = None
     objectives: list[ObjectiveResult] = field(default_factory=list)
     frontier_points: list[dict] | None = None
@@ -173,6 +187,42 @@ def _sector_limits(db: Session) -> list[SectorConstraint]:
     return [c for c in rows if float(c.floor_pct) > 0 or float(c.cap_pct) < 100]
 
 
+def _risk_share(w: np.ndarray, cov: np.ndarray) -> np.ndarray:
+    """How much of the portfolio's ups and downs comes from each holding. Adds up to 1."""
+    variance = w @ cov @ w
+    return w * (cov @ w) / variance if variance > 0 else np.zeros(len(w))
+
+
+def _industry_warnings(w: np.ndarray, keys: list[str], model: dict, cov: np.ndarray) -> list[str]:
+    """Industries with much of the money, counting funds, or whose single stocks cause much more risk than their money."""
+    money: dict[str, float] = {}
+    stocks: dict[str, list[float]] = {}  # industry: [money in single stocks, their share of risk]
+    for key, x, r in zip(keys, w, _risk_share(w, cov)):
+        fund = model["funds"].get(key)
+        if fund:
+            parts = fund["industries"]
+        else:
+            entry = model["stocks"].get(key) or model["stocks"].get(model["same_company"].get(key, key)) or {}
+            parts = {entry.get("industry") or "Unknown": 1.0}
+        for industry, part in parts.items():
+            money[industry] = money.get(industry, 0.0) + x * part
+            if not fund:
+                own = stocks.setdefault(industry, [0.0, 0.0])
+                own[0] += x
+                own[1] += r
+
+    out = []
+    for industry, total in sorted(money.items(), key=lambda item: -item[1]):
+        if industry == "Unknown":
+            continue
+        if total > INDUSTRY_WARNING:
+            out.append(f"{industry}: {total:.0%} of the money, counting funds")
+        held, risk = stocks.get(industry, (0.0, 0.0))
+        if held >= 0.05 and risk > RISK_WARNING * held:
+            out.append(f"{industry}: {held:.0%} of the money in single stocks, but {risk:.0%} of the risk")
+    return out
+
+
 def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_LOOKBACK_DAYS) -> OptimizationData:
     user = db.query(User).filter_by(id=1).one()
     if not user.optimization_advanced_enabled:
@@ -231,6 +281,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
         sharpe = round(excess / swings, 2) if swings > 0 else None
         return round((excess + cash) * 100, 2), round(swings * 100, 2), sharpe
 
+    risk, new_risk = _risk_share(held, a["cov"]), _risk_share(new, a["cov"])
     rows = [
         TickerWeight(
             ticker=name,
@@ -240,10 +291,25 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
             suggested_dollar=round(float(new[i] * total), 2),
             label=MARKET_LABEL if p.keys[i] == "VOO" else None,
             holds=p.market_funds if p.keys[i] == "VOO" else [],
+            current_risk_share_pct=round(float(risk[i]) * 100, 2),
+            suggested_risk_share_pct=round(float(new_risk[i]) * 100, 2),
+            cash_pct=round(cash * 100, 2),
+            beta_pct=round(float(a["beta"][i]) * model["premium"] * 100, 2),
+            tilt_pct=round(float(a["tilt"][i]) * 100, 2),
+            no_score=a["source"][i].endswith("no score"),
         )
         for i, name in enumerate(p.names)
     ]
     current = stats(held)
+    # The curve: the same stocks and limits, optimized again for each share in the market
+    curve = []
+    if a["movable"].any():
+        shares = sorted({x / 100 for x in range(0, 101, 5) if x / 100 <= most} | {float(most)})
+        others = {k: v for k, v in options.items() if k != "voo_share"}
+        for x, w, ok in engine.dial(shares, held, *inputs, **others):
+            if ok:
+                expected, swings, _ = stats(w)
+                curve.append({"market_pct": round(x * 100, 2), "volatility_pct": swings, "return_pct": expected})
     suggested = stats(new) if solved else (None, None, None)
     set_limits = {c.sector: c for c in limits}
     sector_breakdown = [
@@ -257,6 +323,11 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
         current_expected_return_pct=current[0], current_volatility_pct=current[1], current_sharpe=current[2],
         suggested_expected_return_pct=suggested[0], suggested_volatility_pct=suggested[1], suggested_sharpe=suggested[2],
         data_points=p.days,
+        frontier_points=curve or None,
+        model_as_of=model["as_of"],
+        model_stale=(date.today() - date.fromisoformat(model["as_of"])).days > MODEL_MAX_AGE_DAYS,
+        industry_warnings=_industry_warnings(held, p.keys, model, a["cov"]),
+        suggested_industry_warnings=_industry_warnings(new, p.keys, model, a["cov"]) if solved else [],
         position_cap_pct=round(cap * 100, 2),
         max_market_share_pct=round(float(most) * 100, 2),
         objectives=[ObjectiveResult("max_sharpe", rows, *suggested)] if solved else [],

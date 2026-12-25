@@ -26,9 +26,9 @@ const maxSharpe = {
 }
 
 const frontier = [
-  { x: 199, y: 360, volatility_pct: 17.5, return_pct: 10.0 },
-  { x: 250, y: 110, volatility_pct: 22.0, return_pct: 40.0 },
-  { x: 401, y: 81, volatility_pct: 36.1, return_pct: 60.8 },
+  { x: 199, y: 360, volatility_pct: 17.5, return_pct: 10.0, label: '100% in the market' },
+  { x: 250, y: 110, volatility_pct: 22.0, return_pct: 40.0, label: '50% in the market' },
+  { x: 401, y: 81, volatility_pct: 36.1, return_pct: 60.8, label: '0% in the market' },
 ]
 
 describe('pickFrontierHover', () => {
@@ -61,17 +61,17 @@ describe('pickFrontierHover', () => {
     expect(hover?.label).toBe('Current')
   })
 
-  it('reads the frontier at the pointer volatility when no marker is nearby', () => {
-    // Closer in 2D to the x=250 point, but nearer in x to the x=199 point.
+  it('reads the nearest point of the curve when no marker is nearby', () => {
+    // Nearer in x to the x=199 point, but closer on screen to the x=250 point.
     const pointer = { x: 205, y: 120 }
     const distToCurrent = Math.hypot(pointer.x - current.x, pointer.y - current.y)
     expect(distToCurrent).toBeGreaterThan(MARKER_SNAP_PX)
 
     const hover = pickFrontierHover(pointer, PLOT, [current, maxSharpe], frontier)
     expect(hover?.kind).toBe('frontier')
-    expect(hover?.label).toBe('Efficient frontier')
-    expect(hover?.volatility_pct).toBe(17.5)
-    expect(hover?.return_pct).toBe(10.0)
+    expect(hover?.label).toBe('50% in the market')
+    expect(hover?.volatility_pct).toBe(22.0)
+    expect(hover?.return_pct).toBe(40.0)
   })
 
   it('returns null in empty space when there is no frontier to read', () => {

@@ -25,6 +25,7 @@ export interface HoverFrontierPoint {
   y: number
   volatility_pct: number
   return_pct: number
+  label: string
 }
 
 export interface FrontierHover {
@@ -78,17 +79,17 @@ export function pickFrontierHover(
   if (frontier.length === 0) return null
 
   let nearest = frontier[0]
-  let bestX = Math.abs(pointer.x - nearest.x)
+  let best = Math.hypot(pointer.x - nearest.x, pointer.y - nearest.y)
   for (let i = 1; i < frontier.length; i++) {
-    const d = Math.abs(pointer.x - frontier[i].x)
-    if (d < bestX) {
-      bestX = d
+    const d = Math.hypot(pointer.x - frontier[i].x, pointer.y - frontier[i].y)
+    if (d < best) {
+      best = d
       nearest = frontier[i]
     }
   }
   return {
     kind: 'frontier',
-    label: 'Efficient frontier',
+    label: nearest.label,
     color: '#82a9f2',
     volatility_pct: nearest.volatility_pct,
     return_pct: nearest.return_pct,

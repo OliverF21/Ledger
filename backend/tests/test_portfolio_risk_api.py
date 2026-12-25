@@ -158,8 +158,11 @@ def test_optimize_endpoint_shape(client, book):
     body = response.json()
     assert [o["name"] for o in body["objectives"]] == ["max_sharpe"]
     for row in body["objectives"][0]["tickers"]:
-        assert set(row) == {"ticker", "current_weight_pct", "suggested_weight_pct", "current_dollar",
-                            "suggested_dollar", "label", "holds"}
+        assert set(row) == {"ticker", "current_weight_pct", "suggested_weight_pct", "current_dollar", "suggested_dollar",
+                            "label", "holds", "current_risk_share_pct", "suggested_risk_share_pct", "cash_pct", "beta_pct",
+                            "tilt_pct", "no_score"}
+    assert body["frontier_points"] and set(body["frontier_points"][0]) == {"market_pct", "volatility_pct", "return_pct"}
+    assert body["model_as_of"] == MODEL["as_of"] and body["model_stale"] is False
     market = next(t for t in body["tickers"] if t["ticker"] == "VOO")
     assert market["label"] == "Market (S&P 500)" and market["holds"] == ["VOO"]
     assert body["max_market_share_pct"] == 100  # nothing but stocks and the market

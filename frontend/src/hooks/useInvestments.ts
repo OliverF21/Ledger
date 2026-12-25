@@ -211,6 +211,12 @@ export interface AllocationWeight {
   suggested_dollar: number
   label?: string | null
   holds?: string[]
+  current_risk_share_pct: number
+  suggested_risk_share_pct: number
+  cash_pct: number
+  beta_pct: number
+  tilt_pct: number
+  no_score: boolean
 }
 
 export interface ObjectiveResponse {
@@ -222,6 +228,7 @@ export interface ObjectiveResponse {
 }
 
 export interface FrontierPoint {
+  market_pct: number
   volatility_pct: number
   return_pct: number
 }
@@ -265,6 +272,10 @@ export interface OptimizationSuggestion {
   advanced_enabled: boolean
   position_cap_pct: number
   max_market_share_pct: number | null
+  model_as_of: string | null
+  model_stale: boolean
+  industry_warnings: string[]
+  suggested_industry_warnings: string[]
   cap_relaxed: ClipLogEntry | null
   objectives: ObjectiveResponse[]
   frontier_points: FrontierPoint[] | null

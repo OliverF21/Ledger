@@ -10,7 +10,7 @@ import {
   useInvestmentsOptimization,
   useOptimizationPreferences,
   type AllocationSlice,
-  type ObjectiveResponse,
+  type ObjectiveResponse, type AllocationWeight,
 } from '../hooks/useInvestments'
 import {
   Eyebrow, GlassCard, Chip, StatTile, ChangeBadge, Tag, SegmentedToggle, UnitToggle,
@@ -121,22 +121,12 @@ function LegendDot({ color, children }: { color: string; children: React.ReactNo
 
 const OPTIMIZATION_LOOKBACK_DAYS = 1095
 
-const OBJECTIVE_LABELS: Record<string, string> = {
-  max_sharpe: 'Max Sharpe',
-  max_quadratic_utility: 'Max Quadratic Utility',
-}
-
 function buildMarkers(optimization: {
   objectives: ObjectiveResponse[]
   current_volatility_pct: number | null
   current_expected_return_pct: number | null
   current_sharpe: number | null
 }): ObjectiveMarker[] {
-  const colors: Record<string, string> = {
-    max_sharpe: '#f4907f',
-    max_quadratic_utility: '#e6bd79',
-    current: '#adb8cb',
-  }
   const markers: ObjectiveMarker[] = optimization.objectives
     .filter(o => o.volatility_pct != null && o.expected_return_pct != null)
     .map(o => ({
@@ -144,7 +134,7 @@ function buildMarkers(optimization: {
       volatility_pct: o.volatility_pct!,
       return_pct: o.expected_return_pct!,
       sharpe: o.sharpe,
-      color: colors[o.name] ?? '#82a9f2',
+      color: '#f4907f',
     }))
   if (optimization.current_volatility_pct != null && optimization.current_expected_return_pct != null) {
     markers.push({
@@ -152,7 +142,7 @@ function buildMarkers(optimization: {
       volatility_pct: optimization.current_volatility_pct,
       return_pct: optimization.current_expected_return_pct,
       sharpe: optimization.current_sharpe,
-      color: colors.current,
+      color: '#adb8cb',
     })
   }
   return markers
@@ -230,6 +220,68 @@ function buildSecurityAllocation(
     }))
 }
 
+function IndustryWarnings({ title, warnings }: { title: string; warnings: string[] }) {
+  if (warnings.length === 0) return null
+  return (
+    <div className="mt-3 text-[11.5px] leading-snug">
+      <div className="font-semibold text-ledger-warning">{title}: concentrated in one industry</div>
+      <ul className="mt-1 space-y-[2px] text-ledger-text-secondary">
+        {warnings.map(w => <li key={w}>{w}</li>)}
+      </ul>
+    </div>
+  )
+}
+
+/** One row per holding: money, share of risk, and what the expected return is made of. */
+function SuggestionTable({ rows, suggested }: { rows: AllocationWeight[]; suggested: boolean }) {
+  const sorted = [...rows].sort(
+    (a, b) => (a.suggested_weight_pct - a.current_weight_pct) - (b.suggested_weight_pct - b.current_weight_pct),
+  )
+  return (
+    <table className="w-full text-[12px]">
+      <thead>
+        <tr className="text-left text-ledger-text-faint">
+          <th className="font-medium pb-1.5">Holding</th>
+          <th className="font-medium pb-1.5 text-right">Today</th>
+          {suggested && <th className="font-medium pb-1.5 text-right">Suggested</th>}
+          <th className="font-medium pb-1.5 text-right">Share of risk</th>
+          <th className="font-medium pb-1.5 text-right">Expected a year</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map(t => (
+          <tr key={t.ticker} className="border-t border-ledger-border-subtle/50 align-top">
+            <td className="py-1.5 font-medium">
+              {t.label ?? t.ticker}
+              {t.holds && t.holds.length > 0 && (
+                <div className="text-[10.5px] font-normal text-ledger-text-faint">{t.holds.join(', ')}</div>
+              )}
+            </td>
+            <td className="py-1.5 text-right tabular-nums text-ledger-text-faint">
+              ${fmt(t.current_dollar)} ({t.current_weight_pct.toFixed(1)}%)
+            </td>
+            {suggested && (
+              <td className="py-1.5 text-right tabular-nums font-semibold">
+                ${fmt(t.suggested_dollar)} ({t.suggested_weight_pct.toFixed(1)}%)
+              </td>
+            )}
+            <td className="py-1.5 text-right tabular-nums">
+              {t.current_risk_share_pct.toFixed(0)}%{suggested && ` → ${t.suggested_risk_share_pct.toFixed(0)}%`}
+            </td>
+            <td className="py-1.5 text-right tabular-nums">
+              {(t.cash_pct + t.beta_pct + t.tilt_pct).toFixed(1)}%
+              <div className="text-[10.5px] text-ledger-text-faint">
+                cash {t.cash_pct.toFixed(1)} + beta {t.beta_pct.toFixed(1)}{' '}
+                {t.no_score ? '(no score)' : `${t.tilt_pct < 0 ? '−' : '+'} tilt ${Math.abs(t.tilt_pct).toFixed(1)}`}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 /* ── Screen ─────────────────────────────────────────────────────────────── */
 
 export default function Investments() {
@@ -248,7 +300,6 @@ export default function Investments() {
   const [activityExpanded, setActivityExpanded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [runningOptimization, setRunningOptimization] = useState(false)
-  const [selectedObjective, setSelectedObjective] = useState<string>('max_sharpe')
   const [varUnit, setVarUnit] = useState<'pct' | 'dollar'>('pct')
   const [hoverPoint, setHoverPoint] = useState<AreaLineHover | null>(null)
 
@@ -263,10 +314,9 @@ export default function Investments() {
 
   const showOptimizationResults = Boolean(optimizationPrefs?.advanced_enabled && optimization?.advanced_enabled)
 
-  const activeObjective = useMemo(
-    () => optimization?.objectives.find(o => o.name === selectedObjective) ?? optimization?.objectives[0] ?? null,
-    [optimization, selectedObjective],
-  )
+  const suggestion = optimization?.objectives[0] ?? null
+  // With no suggestion the table below still shows today's portfolio
+  const shown = optimization && !optimization.insufficient_data
 
   const loading = summaryLoading || holdingsLoading
   const marketRow = optimization?.tickers.find(t => t.label)
@@ -632,38 +682,37 @@ export default function Investments() {
             <GlassCard className="flex-1 min-w-0 min-h-0 flex flex-col px-5 py-3.5 h-full" overflow="visible">
               <div className="shrink-0 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[15px] font-bold tracking-[-0.02em]">Efficient frontier</div>
+                  <div className="text-[15px] font-bold tracking-[-0.02em]">More or less in the market</div>
                   <div className="text-[11.5px] text-white/50 mt-0.5 leading-snug">
-                    Best return at each risk level given your {optimization.position_cap_pct.toFixed(0)}% position cap and sector limits.
-                    Markers are suggested portfolios; faint dots are random (uncapped) for scale.
+                    Your stocks, optimized again for each share in the market (S&amp;P 500), within your limits.
+                    Hover the line to see the share.
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0 flex-wrap justify-end">
                   <div className="flex items-center gap-[7px] text-[11.5px] font-semibold text-white/60">
                     <svg width="16" height="10" viewBox="0 0 16 10"><path d="M1 8 L15 2" stroke="#82a9f2" strokeWidth="2" strokeLinecap="round" /></svg>
-                    Frontier
+                    Market share
                   </div>
-                  <LegendDot color="#f4907f">Max Sharpe</LegendDot>
-                  <LegendDot color="#e6bd79">Max quadratic utility</LegendDot>
-                  <LegendDot color="#adb8cb">Current</LegendDot>
+                  <LegendDot color="#f4907f">Suggested</LegendDot>
+                  <LegendDot color="#adb8cb">Today</LegendDot>
                 </div>
               </div>
               {runningOptimization && !showOptimizationResults ? (
                 <div className="flex-1 min-h-0 flex items-center justify-center text-[12.5px] text-ledger-text-faint">
-                  Sweeping the frontier…
+                  Optimizing…
                 </div>
               ) : !showOptimizationResults ? (
                 <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-6">
                   <div className="text-[14px] font-semibold">Set your constraints, then run</div>
                   <div className="mt-1.5 text-[12.5px] text-ledger-text-faint max-w-[380px] leading-relaxed">
-                    The frontier is a constrained sweep, so it runs on demand rather than on every slider move.
+                    It runs on demand rather than on every slider move.
                   </div>
                 </div>
               ) : optimization.insufficient_data ? (
                 <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-6">
-                  <div className="text-[14px] font-semibold">Not enough price history</div>
+                  <div className="text-[14px] font-semibold">Nothing to suggest yet</div>
                   <div className="mt-1.5 text-[12.5px] text-ledger-text-faint max-w-[380px] leading-relaxed">
-                    The optimizer needs at least 30 days of daily closes across two or more priced holdings.
+                    {optimization.clip_log.map(e => e.reason).join(' ')}
                   </div>
                 </div>
               ) : (
@@ -671,7 +720,6 @@ export default function Investments() {
                   <EfficientFrontierChart
                     frontierPoints={optimization.frontier_points ?? []}
                     markers={buildMarkers(optimization)}
-                    randomPortfolios={optimization.random_portfolios ?? []}
                   />
                 </div>
               )}
@@ -688,108 +736,55 @@ export default function Investments() {
           />
         )
       )}
-      {showOptimizationResults && !optimization?.insufficient_data && optimization && (
+      {showOptimizationResults && shown && (
         <GlassCard className="px-5 py-[18px]">
           <div className="flex items-start justify-between gap-3 mb-2">
             <div className="text-[13px] font-bold">Suggested allocation</div>
-            {optimization.objectives.length > 1 && (
-              <div className="flex gap-[5px] shrink-0">
-                {optimization.objectives.map(o => (
-                  <button
-                    key={o.name}
-                    type="button"
-                    onClick={() => setSelectedObjective(o.name)}
-                    className={`text-[11.5px] px-[8px] py-[3px] rounded-[6px] font-semibold transition-all ${
-                      (activeObjective?.name ?? optimization.objectives[0].name) === o.name
-                        ? 'bg-white text-ledger-accent-on'
-                        : 'glass-chip text-ledger-text-faint hover:text-ledger-text-primary'
-                    }`}
-                  >
-                    {OBJECTIVE_LABELS[o.name] ?? o.name}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
-          {(optimization.cap_relaxed || optimization.clip_log.length > 0) && (
-            <div className="mb-3">
-              <div className="flex items-center gap-[6px] text-[12px] font-semibold text-ledger-warning">
-                <AlertTriangle className="w-[13px] h-[13px] flex-shrink-0" strokeWidth={2} />
-                Some constraints were auto-adjusted
-              </div>
-              <ul className="mt-[6px] space-y-[4px]">
-                {optimization.cap_relaxed && (
-                  <li className="text-[11.5px] text-ledger-text-secondary leading-snug">
-                    Position cap relaxed from {((optimization.cap_relaxed.requested_cap ?? 0) * 100).toFixed(1)}% to {((optimization.cap_relaxed.relaxed_to ?? 0) * 100).toFixed(1)}%
-                    {optimization.cap_relaxed.reason ? ` (${optimization.cap_relaxed.reason})` : ''}
-                  </li>
-                )}
-                {optimization.clip_log.map((entry, i) => (
-                  <li key={i} className="text-[11.5px] text-ledger-text-secondary leading-snug">
-                    {entry.sector && entry.requested_floor != null
-                      ? `${entry.sector} floor clipped from ${(entry.requested_floor * 100).toFixed(1)}% to ${((entry.clipped_to ?? 0) * 100).toFixed(1)}% — not achievable within the position cap`
-                      : entry.reason ?? 'A constraint was auto-adjusted'}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {optimization.clip_log.length > 0 && (
+            <ul className="mb-3 space-y-[4px]">
+              {optimization.clip_log.map((entry, i) => (
+                <li key={i} className="flex items-start gap-[6px] text-[11.5px] text-ledger-text-secondary leading-snug">
+                  <AlertTriangle className="w-[12px] h-[12px] mt-[1px] flex-shrink-0 text-ledger-warning" strokeWidth={2} />
+                  {entry.reason}
+                </li>
+              ))}
+            </ul>
           )}
 
-          {activeObjective && (
-            <>
-              <div className="space-y-3 mb-4">
-                <div className="grid grid-cols-3 gap-2.5">
-                  <DeltaStatTile
-                    label="Expected return" value={fmtPct(activeObjective.expected_return_pct)}
-                    delta={deltaPp(optimization.current_expected_return_pct, activeObjective.expected_return_pct)} deltaGoodDirection="up"
-                  />
-                  <DeltaStatTile
-                    label="Volatility" value={fmtPct(activeObjective.volatility_pct)}
-                    delta={deltaPp(optimization.current_volatility_pct, activeObjective.volatility_pct)} deltaGoodDirection="down"
-                  />
-                  <DeltaStatTile
-                    label="Sharpe" value={activeObjective.sharpe?.toFixed(2) ?? '—'}
-                    delta={deltaRaw(optimization.current_sharpe, activeObjective.sharpe)} deltaGoodDirection="up"
-                  />
-                </div>
-              </div>
+          <div className="grid grid-cols-3 gap-2.5 mb-4">
+            <DeltaStatTile
+              label="Expected return" value={fmtPct(suggestion ? suggestion.expected_return_pct : optimization.current_expected_return_pct)}
+              delta={suggestion ? deltaPp(optimization.current_expected_return_pct, suggestion.expected_return_pct) : null} deltaGoodDirection="up"
+            />
+            <DeltaStatTile
+              label="Volatility" value={fmtPct(suggestion ? suggestion.volatility_pct : optimization.current_volatility_pct)}
+              delta={suggestion ? deltaPp(optimization.current_volatility_pct, suggestion.volatility_pct) : null} deltaGoodDirection="down"
+            />
+            <DeltaStatTile
+              label="Sharpe" value={(suggestion ? suggestion.sharpe : optimization.current_sharpe)?.toFixed(2) ?? '—'}
+              delta={suggestion ? deltaRaw(optimization.current_sharpe, suggestion.sharpe) : null} deltaGoodDirection="up"
+            />
+          </div>
 
-              <div>
-                <div className="text-[11px] font-semibold text-ledger-text-faint uppercase tracking-wide mb-1.5">
-                  {OBJECTIVE_LABELS[activeObjective.name] ?? activeObjective.name} suggested weights
-                </div>
-                <table className="w-full text-[12px]">
-                  <thead>
-                    <tr className="text-left text-ledger-text-faint">
-                      <th className="font-medium pb-1.5">Ticker</th>
-                      <th className="font-medium pb-1.5 text-right">Current</th>
-                      <th className="font-medium pb-1.5 text-right">Suggested</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...activeObjective.tickers]
-                      .sort(
-                        (a, b) =>
-                          (a.suggested_weight_pct - a.current_weight_pct) -
-                          (b.suggested_weight_pct - b.current_weight_pct),
-                      )
-                      .map(t => (
-                        <tr key={t.ticker} className="border-t border-ledger-border-subtle/50">
-                          <td className="py-1.5 font-medium">{t.ticker}</td>
-                          <td className="py-1.5 text-right tabular-nums text-ledger-text-faint">
-                            ${fmt(t.current_dollar)} ({t.current_weight_pct.toFixed(1)}%)
-                          </td>
-                          <td className="py-1.5 text-right tabular-nums font-semibold">
-                            ${fmt(t.suggested_dollar)} ({t.suggested_weight_pct.toFixed(1)}%)
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+          <SuggestionTable rows={optimization.tickers} suggested={suggestion !== null} />
+
+          <IndustryWarnings title="Today" warnings={optimization.industry_warnings} />
+          <IndustryWarnings title="With the suggestion" warnings={optimization.suggested_industry_warnings} />
+
+          <div className="mt-4 text-[11px] text-ledger-text-faint leading-relaxed space-y-1">
+            <p>
+              Reweighting mostly lowers risk. It does not promise higher returns. In past tests, holding more VOO helped more than
+              reweighting did, and 100% VOO was best. The factor tilt adds almost nothing so far. Companies that failed are missing
+              from the older data.
+            </p>
+            <p className={optimization.model_stale ? 'text-ledger-warning font-semibold' : undefined}>
+              Model data as of {optimization.model_as_of}.
+              {optimization.model_stale && ' It is more than 75 days old, so treat the scores with care.'}
+            </p>
+            <p>Not financial advice (see DISCLAIMER.md). Taxes are not counted.</p>
+          </div>
         </GlassCard>
       )}
 

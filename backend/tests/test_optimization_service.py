@@ -213,3 +213,34 @@ def test_a_market_share_that_does_not_fit_is_explained(new_db):
     data = run(db)
     assert data.objectives == [] and "VOO can be at most" in notes(data)
     assert weights(data) == weights(data, "current")
+
+
+def test_each_holding_shows_its_risk_and_what_its_expected_return_is_made_of(new_db):
+    db = new_db()
+    seed(db, {**BOOK, "NEW": 500})
+    data = run(db)
+    assert sum(w.current_risk_share_pct for w in data.tickers) == pytest.approx(100, abs=0.1)
+    assert sum(w.suggested_risk_share_pct for w in data.tickers) == pytest.approx(100, abs=0.1)
+    total = sum(w.current_weight_pct * (w.cash_pct + w.beta_pct + w.tilt_pct) for w in data.tickers) / 100
+    assert total == pytest.approx(data.current_expected_return_pct, abs=0.02)
+    rows = {w.ticker: w for w in data.tickers}
+    assert rows["NEW"].no_score and rows["NEW"].tilt_pct == 0
+    assert not rows["NVDA"].no_score and rows["NVDA"].beta_pct == pytest.approx(1.9 * 7)
+
+
+def test_industry_warnings_and_model_age(new_db, monkeypatch):
+    db = new_db()
+    seed(db, {"VOO": 2000, "NVDA": 4000, "AMD": 2000, "KO": 2000})
+    data = run(db)
+    assert any(w.startswith("Chips:") and "counting funds" in w for w in data.industry_warnings)
+    assert data.model_as_of == MODEL["as_of"] and not data.model_stale
+    monkeypatch.setattr(model_file_service, "load", lambda: {**MODEL, "as_of": "2020-01-31"})
+    assert run(db).model_stale
+
+
+def test_the_curve_runs_from_no_market_to_as_much_as_fits(new_db):
+    db = new_db()
+    seed(db, {**BOOK, "QQQ": 1000})
+    data = run(db)
+    shares = [p["market_pct"] for p in data.frontier_points]
+    assert shares == sorted(shares) and shares[0] < 50 and shares[-1] == pytest.approx(data.max_market_share_pct, abs=0.01)

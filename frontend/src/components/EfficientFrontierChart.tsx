@@ -6,8 +6,7 @@ import {
   type HoverMarker,
 } from './efficientFrontierHover'
 
-interface FrontierPoint { volatility_pct: number; return_pct: number }
-interface RandomPortfolioPoint { volatility_pct: number; return_pct: number; sharpe: number }
+interface FrontierPoint { market_pct: number; volatility_pct: number; return_pct: number }
 export interface ObjectiveMarker {
   name: string
   volatility_pct: number
@@ -19,24 +18,13 @@ export interface ObjectiveMarker {
 interface Props {
   frontierPoints: FrontierPoint[]
   markers: ObjectiveMarker[]
-  randomPortfolios?: RandomPortfolioPoint[]
 }
 
 const PLOT_INSET = { left: 44, right: 10, top: 14, bottom: 24 }
 
 const OBJECTIVE_LABELS: Record<string, string> = {
-  max_sharpe: 'Max Sharpe',
-  max_quadratic_utility: 'Max Quadratic Utility',
-  current: 'Current',
-}
-
-function percentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0
-  const idx = (p / 100) * (sorted.length - 1)
-  const lo = Math.floor(idx)
-  const hi = Math.ceil(idx)
-  if (lo === hi) return sorted[lo]
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo)
+  max_sharpe: 'Suggested',
+  current: 'Today',
 }
 
 function niceTicksAndDomain([lo, hi]: [number, number]): { domain: [number, number]; ticks: number[] } {
@@ -55,23 +43,12 @@ function niceTicksAndDomain([lo, hi]: [number, number]): { domain: [number, numb
   return { domain: [lo, hi], ticks }
 }
 
-// Domain from frontier + markers only — the random cloud is unseeded and
-// must not drag the axis between runs. See the previous Recharts version.
-function zoomedDomain(
-  bulkValues: number[],
-  keyValues: number[],
-  { pctlLow, pctlHigh, padFrac, anchorZero }: { pctlLow: number; pctlHigh: number; padFrac: number; anchorZero: boolean },
-): { domain: [number, number]; ticks: number[] } {
-  if (bulkValues.length === 0 && keyValues.length === 0) return { domain: [0, 1], ticks: [0, 1] }
-
-  const sorted = [...bulkValues].sort((a, b) => a - b)
-  const keyMax = keyValues.length ? Math.max(...keyValues) : -Infinity
-  const keyMin = keyValues.length ? Math.min(...keyValues) : Infinity
-  const hi = Math.max(percentile(sorted, pctlHigh), keyMax)
-  const lo = anchorZero ? 0 : Math.min(percentile(sorted, pctlLow), keyMin)
-
-  const range = Math.max(hi - lo, 1e-6)
-  return niceTicksAndDomain([anchorZero ? 0 : lo - range * padFrac, hi + range * padFrac])
+function zoomedDomain(values: number[], padFrac: number): { domain: [number, number]; ticks: number[] } {
+  if (values.length === 0) return { domain: [0, 1], ticks: [0, 1] }
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const range = Math.max(hi - lo, 1)
+  return niceTicksAndDomain([lo - range * padFrac, hi + range * padFrac])
 }
 
 function fmtPct1(n: number): string {
@@ -91,7 +68,7 @@ function clientToViewBox(
   }
 }
 
-export default function EfficientFrontierChart({ frontierPoints, markers, randomPortfolios = [] }: Props) {
+export default function EfficientFrontierChart({ frontierPoints, markers }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const { left, right, top, bottom } = PLOT_INSET
@@ -115,21 +92,11 @@ export default function EfficientFrontierChart({ frontierPoints, markers, random
   }, [])
 
   const { domain: xDomain, ticks: xTicks } = useMemo(
-    () =>
-      zoomedDomain(
-        frontierPoints.map(p => p.volatility_pct),
-        markers.map(m => m.volatility_pct),
-        { pctlLow: 1, pctlHigh: 99, padFrac: 0.06, anchorZero: false },
-      ),
+    () => zoomedDomain([...frontierPoints, ...markers].map(p => p.volatility_pct), 0.06),
     [frontierPoints, markers],
   )
   const { domain: yDomain, ticks: yTicks } = useMemo(
-    () =>
-      zoomedDomain(
-        frontierPoints.map(p => p.return_pct),
-        markers.map(m => m.return_pct),
-        { pctlLow: 1, pctlHigh: 99, padFrac: 0.08, anchorZero: false },
-      ),
+    () => zoomedDomain([...frontierPoints, ...markers].map(p => p.return_pct), 0.08),
     [frontierPoints, markers],
   )
 
@@ -166,6 +133,7 @@ export default function EfficientFrontierChart({ frontierPoints, markers, random
       y: toY(p.return_pct),
       volatility_pct: p.volatility_pct,
       return_pct: p.return_pct,
+      label: `${Math.round(p.market_pct)}% in the market`,
     }))
   }, [frontierPoints, left, top, xDomain, yDomain, xSpan, ySpan, plotW, plotH])
 
@@ -179,10 +147,6 @@ export default function EfficientFrontierChart({ frontierPoints, markers, random
   const line = frontierPoints
     .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.volatility_pct).toFixed(1)} ${y(p.return_pct).toFixed(1)}`)
     .join(' ')
-  const area = frontierPoints.length > 1
-    ? `${line} L${x(frontierPoints[frontierPoints.length - 1].volatility_pct).toFixed(1)} ${height - bottom} L${x(frontierPoints[0].volatility_pct).toFixed(1)} ${height - bottom} Z`
-    : ''
-
   const hoverXPct = hover ? (hover.x / width) * 100 : 0
   const hoverYPct = hover ? (hover.y / height) * 100 : 0
   const tooltipTransform = hover
@@ -214,10 +178,6 @@ export default function EfficientFrontierChart({ frontierPoints, markers, random
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="frontierFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#82a9f2" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="#82a9f2" stopOpacity="0" />
-          </linearGradient>
           <linearGradient id="frontierLine" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#82a9f2" stopOpacity="0.35" />
             <stop offset="55%" stopColor="#82a9f2" stopOpacity="0.95" />
@@ -241,11 +201,6 @@ export default function EfficientFrontierChart({ frontierPoints, markers, random
         <text x={left - 8} y={Math.max(10, top - 2)} textAnchor="end" fontSize="9" fill="rgba(255,255,255,0.3)" letterSpacing="0.12em">RETURN</text>
         <text x={(left + width - right) / 2} y={height - 3} textAnchor="middle" fontSize="9" fill="rgba(255,255,255,0.3)" letterSpacing="0.12em">VOLATILITY</text>
 
-        {randomPortfolios.map((p, i) => (
-          <circle key={i} cx={x(p.volatility_pct)} cy={y(p.return_pct)} r="1.5" fill="#ffffff" opacity="0.14" />
-        ))}
-
-        {area && <path d={area} fill="url(#frontierFill)" />}
         {line && (
           <path d={line} fill="none" stroke="url(#frontierLine)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="ledger-draw-short" />
         )}

@@ -69,6 +69,12 @@ class AllocationWeight(BaseModel):
     suggested_dollar: float
     label: Optional[str] = None  # set for the market position
     holds: list[str] = []  # the funds bundled into the market position
+    current_risk_share_pct: float = 0.0
+    suggested_risk_share_pct: float = 0.0
+    cash_pct: float = 0.0
+    beta_pct: float = 0.0
+    tilt_pct: float = 0.0
+    no_score: bool = False
 
 
 class ObjectiveResponse(BaseModel):
@@ -80,6 +86,7 @@ class ObjectiveResponse(BaseModel):
 
 
 class FrontierPoint(BaseModel):
+    market_pct: float  # share in the market (S&P 500) this point was optimized for
     volatility_pct: float
     return_pct: float
 
@@ -123,6 +130,10 @@ class OptimizationResponse(BaseModel):
     advanced_enabled: bool
     position_cap_pct: float
     max_market_share_pct: Optional[float] = None
+    model_as_of: Optional[str] = None
+    model_stale: bool = False
+    industry_warnings: list[str] = []
+    suggested_industry_warnings: list[str] = []
     cap_relaxed: Optional[ClipLogEntry]
     objectives: list[ObjectiveResponse]
     frontier_points: Optional[list[FrontierPoint]]
@@ -148,6 +159,10 @@ async def get_optimization(lookback_days: int = Query(DEFAULT_LOOKBACK_DAYS, ge=
             advanced_enabled=data.advanced_enabled,
             position_cap_pct=data.position_cap_pct,
             max_market_share_pct=data.max_market_share_pct,
+            model_as_of=data.model_as_of,
+            model_stale=data.model_stale,
+            industry_warnings=data.industry_warnings,
+            suggested_industry_warnings=data.suggested_industry_warnings,
             cap_relaxed=ClipLogEntry(**data.cap_relaxed) if data.cap_relaxed is not None else None,
             objectives=[
                 ObjectiveResponse(
