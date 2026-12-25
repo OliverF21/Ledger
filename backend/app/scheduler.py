@@ -149,7 +149,10 @@ def sync_market_data_job():
     try:
         from app.database import SessionLocal
         from app.risk_free_rate import fetch_and_cache_risk_free_rate
+        from app.services.model_file_service import refresh as refresh_model_file
         from app.services.price_sync_service import sync_market_prices
+
+        refresh_model_file()  # weekly; handles its own errors
 
         db = SessionLocal()
         try:
