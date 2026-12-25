@@ -58,21 +58,25 @@ def priceable_tickers(db: Session, tickers: list[str], start: date, end: date) -
     return [t for t in tickers if t in priceable]
 
 
-def held_tickers(db: Session, account_ids: list[int]) -> list[str]:
+def is_crypto(security: Security) -> bool:
+    """Judged on the holding's security, not the ticker alone: some coins share a ticker with a company (COMP, LTC, SUI)."""
+    return security.type == "cryptocurrency" or (security.ticker_symbol or "").upper().endswith("-USD")
+
+
+def held_tickers(db: Session, account_ids: list[int], *, exclude_crypto: bool = False) -> list[str]:
     if not account_ids:
         return []
     rows = (
-        db.query(Security.ticker_symbol)
+        db.query(Security)
         .join(Holding, Holding.security_id == Security.id)
         .filter(
             Holding.account_id.in_(account_ids),
             Security.ticker_symbol.isnot(None),
             Security.is_cash_equivalent.is_(False),
         )
-        .distinct()
         .all()
     )
-    return sorted({row[0] for row in rows if row[0]})
+    return sorted({s.ticker_symbol for s in rows if s.ticker_symbol and not (exclude_crypto and is_crypto(s))})
 
 
 def price_matrix(db: Session, tickers: list[str], start: date, end: date) -> tuple[list[date], np.ndarray]:
@@ -134,7 +138,9 @@ def price_returns(prices: np.ndarray) -> np.ndarray:
     return out
 
 
-def current_dollar_values(db: Session, account_ids: list[int], tickers: list[str]) -> dict[str, float]:
+def current_dollar_values(
+    db: Session, account_ids: list[int], tickers: list[str], *, exclude_crypto: bool = False
+) -> dict[str, float]:
     """Current market value per ticker, in dollars -- the raw figure
     `current_weights` below normalizes into a percentage. Exposed separately
     so callers that need the dollar amount (e.g. showing "$X -> $Y" next to
@@ -144,14 +150,27 @@ def current_dollar_values(db: Session, account_ids: list[int], tickers: list[str
     holdings = (
         db.query(Holding)
         .join(Security)
-        .filter(Holding.account_id.in_(account_ids), Security.ticker_symbol.in_(tickers))
+        .filter(Holding.account_id.in_(account_ids), Security.ticker_symbol.isnot(None))
         .all()
         if account_ids else []
     )
+    # With crypto excluded, take its value out of the account's balance too, so that owning it changes no other number
+    crypto_by_account: dict[int, float] = {}
+    if exclude_crypto:
+        for h in holdings:
+            if is_crypto(h.security):
+                crypto_by_account[h.account_id] = crypto_by_account.get(h.account_id, 0.0) + float(h.institution_value or 0)
+        holdings = [h for h in holdings if not is_crypto(h.security)]
+    holdings = [h for h in holdings if h.security.ticker_symbol in tickers]
     gross_by_account = account_gross_holdings(holdings)
     value_by_ticker: dict[str, float] = {t: 0.0 for t in tickers}
     for h in holdings:
         value = scaled_holding_market_value(h, accounts_by_id[h.account_id], gross_by_account)
+        crypto = crypto_by_account.get(h.account_id, 0.0)
+        balance = float(accounts_by_id[h.account_id].current_balance or 0)
+        if crypto and gross_by_account[h.account_id] > 0:
+            net = balance - crypto if balance > crypto else gross_by_account[h.account_id]
+            value = float(h.institution_value or 0) * net / gross_by_account[h.account_id]
         value_by_ticker[h.security.ticker_symbol] += value
     return value_by_ticker
 

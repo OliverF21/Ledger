@@ -67,6 +67,8 @@ class AllocationWeight(BaseModel):
     suggested_weight_pct: float
     current_dollar: float
     suggested_dollar: float
+    label: Optional[str] = None  # set for the market position
+    holds: list[str] = []  # the funds bundled into the market position
 
 
 class ObjectiveResponse(BaseModel):
