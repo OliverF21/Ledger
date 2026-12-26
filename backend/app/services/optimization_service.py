@@ -280,10 +280,10 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
 
     cash = get_cached_risk_free_rate(db) / 100
 
-    def stats(w: np.ndarray) -> tuple[float, float, float | None]:
+    def stats(w: np.ndarray, digits: int = 2) -> tuple[float, float, float | None]:
         excess, swings = float(w @ a["mu"]), float(np.sqrt(w @ a["cov"] @ w))  # mu is already above cash
         sharpe = round(excess / swings, 2) if swings > 0 else None
-        return round((excess + cash) * 100, 2), round(swings * 100, 2), sharpe
+        return round((excess + cash) * 100, digits), round(swings * 100, digits), sharpe
 
     risk, new_risk = _risk_share(held, a["cov"]), _risk_share(new, a["cov"])
     rows = [
@@ -309,7 +309,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
     current = stats(held)
 
     def point(w: np.ndarray) -> dict:
-        expected, swings, sharpe = stats(w)
+        expected, swings, sharpe = stats(w, digits=4)  # the chart zooms in: two digits would draw steps
         weights = {name: round(float(x) * 100, 1) for name, x in zip(p.names, w) if x >= 0.0005}
         return {"volatility_pct": swings, "return_pct": expected, "sharpe": sharpe, "weights_pct": weights}
 
