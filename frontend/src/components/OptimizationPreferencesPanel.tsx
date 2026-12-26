@@ -1,52 +1,87 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   useSectorConstraints, useTickerConstraints,
-  type OptimizationSettings, type SectorConstraint,
+  type OptimizationSettings, type OptimizationSuggestion,
 } from '../hooks/useInvestments'
 
-function Toggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
-  return (
-    <button
-      onClick={onToggle}
-      className={`w-[40px] h-[23px] rounded-full relative cursor-pointer transition-colors ${enabled ? 'bg-white' : 'bg-[#23262f]'}`}
-    >
-      <div className={`w-[17px] h-[17px] rounded-full absolute top-[3px] transition-all ${enabled ? 'bg-ledger-accent-on right-[3px]' : 'bg-ledger-text-faint left-[3px]'}`} />
-    </button>
-  )
-}
+const SAVE_AFTER_MS = 250
 
-// `referenceValue` renders a small static tick on the track (e.g. an S&P 500
-// sector weight) purely as a visual anchor -- it never affects `value` and
-// nothing is persisted from it. Dragging still only writes `value`.
-function RangeSlider({ label, value, min, max, step, onChange, referenceValue, referenceLabel, size = 'md' }: {
-  label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void
-  referenceValue?: number; referenceLabel?: string
-  size?: 'sm' | 'md'
+// Yahoo's sector names as sector_weights_json stores them (lowercase, no spaces). Generic GICS names would match nothing.
+// sp500: approximate weight in the S&P 500, set by hand, only shown for reference.
+const SECTORS: { key: string; label: string; sp500: number }[] = [
+  { key: 'technology', label: 'Technology', sp500: 32 },
+  { key: 'financialservices', label: 'Financial Services', sp500: 14 },
+  { key: 'healthcare', label: 'Healthcare', sp500: 10 },
+  { key: 'consumercyclical', label: 'Consumer Cyclical', sp500: 10 },
+  { key: 'communicationservices', label: 'Communication Services', sp500: 9 },
+  { key: 'industrials', label: 'Industrials', sp500: 8 },
+  { key: 'consumerdefensive', label: 'Consumer Defensive', sp500: 6 },
+  { key: 'energy', label: 'Energy', sp500: 3 },
+  { key: 'utilities', label: 'Utilities', sp500: 2.5 },
+  { key: 'realestate', label: 'Real Estate', sp500: 2 },
+  { key: 'basicmaterials', label: 'Basic Materials', sp500: 2 },
+]
+
+/** Follows the pointer at once and saves shortly after it stops moving. */
+function PercentSlider({ label, value, min = 0, max = 100, step = 1, onSave, small, reference, shown, action }: {
+  label: string; value: number; min?: number; max?: number; step?: number
+  onSave: (v: number) => Promise<unknown>
+  small?: boolean
+  reference?: number
+  /** Replaces the plain number while the slider is at rest. */
+  shown?: React.ReactNode
+  action?: React.ReactNode
 }) {
-  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100))
-  const refPct = referenceValue !== undefined ? ((referenceValue - min) / (max - min)) * 100 : null
+  const [draft, setDraft] = useState<number | null>(null)
+  const waiting = useRef<{ timer: number; save: () => void } | null>(null)
+  const latest = useRef(0)
+
+  // Leaving the page in the moment before saving still saves
+  useEffect(() => () => {
+    if (waiting.current) {
+      window.clearTimeout(waiting.current.timer)
+      waiting.current.save()
+    }
+  }, [])
+
+  const change = (v: number) => {
+    setDraft(v)
+    if (waiting.current) window.clearTimeout(waiting.current.timer)
+    const id = ++latest.current
+    const save = () => {
+      waiting.current = null
+      onSave(v).finally(() => {
+        if (id === latest.current) setDraft(null)
+      })
+    }
+    waiting.current = { save, timer: window.setTimeout(save, SAVE_AFTER_MS) }
+  }
+
+  const now = draft ?? value
+  const pct = max > min ? Math.max(0, Math.min(100, ((now - min) / (max - min)) * 100)) : 100
   return (
     <div>
-      <div className={`flex justify-between items-baseline gap-2 ${size === 'sm' ? 'text-[10.5px] mb-[5px]' : 'text-[12px] mb-2'}`}>
-        <span className={size === 'sm' ? 'text-white/50' : 'font-semibold'}>{label}</span>
-        <span className="text-white/50 tabular-nums">{value}%</span>
+      <div className={`flex justify-between items-baseline gap-2 ${small ? 'text-[11.5px] mb-[5px]' : 'text-[12.5px] mb-2'}`}>
+        <span className={small ? 'text-ledger-text-muted' : 'font-semibold'}>{label}</span>
+        <span className="flex items-baseline gap-3">
+          {action}
+          <span className="text-ledger-text-secondary tabular-nums">{draft === null && shown ? shown : `${now}%`}</span>
+        </span>
       </div>
       <div className="relative">
         <input
-          type="range" min={min} max={max} step={step} value={value} aria-label={label}
-          onChange={e => onChange(Number(e.target.value))}
-          className="ledger-range"
+          type="range" min={min} max={max} step={step} value={now} aria-label={label}
+          onChange={e => change(Number(e.target.value))}
+          className="ledger-range block"
           style={{
-            background:
-              `linear-gradient(to right, #ffffff 0%, #ffffff ${pct}%, ` +
-              `rgba(255,255,255,0.1) ${pct}%, rgba(255,255,255,0.1) 100%)`,
+            background: `linear-gradient(to right, #fff 0%, #fff ${pct}%, rgba(255,255,255,0.1) ${pct}%, rgba(255,255,255,0.1) 100%)`,
           }}
         />
-        {refPct !== null && (
+        {reference !== undefined && (
           <div
-            title={referenceLabel ?? `Reference: ~${referenceValue}%`}
+            title={`S&P 500: about ${reference}%`}
             className="absolute top-1/2 w-[2px] h-[9px] -translate-y-1/2 bg-white/40 rounded-full pointer-events-none"
-            style={{ left: `${refPct}%` }}
+            style={{ left: `${reference}%` }}
           />
         )}
       </div>
@@ -54,444 +89,173 @@ function RangeSlider({ label, value, min, max, step, onChange, referenceValue, r
   )
 }
 
-// Real Yahoo/Morningstar equity sector taxonomy -- NOT generic GICS textbook
-// names. TickerClassification.sector_weights_json keys come straight from
-// yfinance's info["sector"] (app/sector_data_provider.py), normalized
-// (lowercase, no spaces/underscores/hyphens). A grid using GICS-style labels
-// ("Financials", "Consumer Discretionary", "Materials") would silently match
-// no held ticker's classification -- the exact bug already fixed elsewhere
-// in this codebase for free-typed sector names (see routes/optimization_settings.py's
-// server-side sector normalization). `key` here must stay in that exact
-// normalized form.
-//
-// sp500WeightPct values are a static, hand-set approximate snapshot for the
-// on-slider reference marker only -- not live data, not persisted, and not
-// refreshed automatically. They exist purely to give the user something
-// concrete to drag away from, per the product ask.
-const SECTORS: { key: string; label: string; sp500WeightPct: number }[] = [
-  { key: 'technology', label: 'Technology', sp500WeightPct: 32 },
-  { key: 'financialservices', label: 'Financial Services', sp500WeightPct: 14 },
-  { key: 'healthcare', label: 'Healthcare', sp500WeightPct: 10 },
-  { key: 'consumercyclical', label: 'Consumer Cyclical', sp500WeightPct: 10 },
-  { key: 'communicationservices', label: 'Communication Services', sp500WeightPct: 9 },
-  { key: 'industrials', label: 'Industrials', sp500WeightPct: 8 },
-  { key: 'consumerdefensive', label: 'Consumer Defensive', sp500WeightPct: 6 },
-  { key: 'energy', label: 'Energy', sp500WeightPct: 3 },
-  { key: 'utilities', label: 'Utilities', sp500WeightPct: 2.5 },
-  { key: 'realestate', label: 'Real Estate', sp500WeightPct: 2 },
-  { key: 'basicmaterials', label: 'Basic Materials', sp500WeightPct: 2 },
-]
-
-// Tickers have no existing search/entry convention elsewhere in this app --
-// they're only ever displayed (sourced from synced holdings), never manually
-// typed. Backend ticker-constraint matching is an exact string match against
-// synced ticker symbols (build_ticker_bounds in sector_constraint_service.py),
-// which are uppercase (e.g. "VOO", "AAPL"). Uppercase-on-blur keeps
-// user-typed input consistent with that without being intrusive while typing.
-function normalizeTicker(raw: string): string {
-  return raw.trim().toUpperCase()
-}
-
-// One existing ticker constraint: name chip + floor/cap slider pair + remove
-// button. Sectors no longer use this -- they're a fixed, always-shown grid
-// (see SectorConstraintsGrid below) -- but tickers aren't a fixed enumerable
-// set the way sectors are, so they keep the add/remove list.
-function ConstraintRow({ name, floorPct, capPct, removing, onFloorChange, onCapChange, onRemove }: {
-  name: string
-  floorPct: number
-  capPct: number
-  removing: boolean
-  onFloorChange: (v: number) => void
-  onCapChange: (v: number) => void
+function LimitRow({ name, floor, cap, reference, onSave, onRemove }: {
+  name: string; floor: number; cap: number; reference?: number
+  onSave: (floor: number, cap: number) => Promise<unknown>
   onRemove: () => void
 }) {
   return (
-    <div className="glass-chip px-3 py-2.5 mb-2.5">
-      <div className="flex items-center justify-between mb-3">
-        <span className="inline-flex items-center px-3 py-[5px] rounded-[8px] bg-white/[0.09] border border-white/[0.16] text-[12px] font-bold">
-          {name}
-        </span>
-        <button
-          type="button"
-          title="Remove constraint"
-          onClick={onRemove}
-          disabled={removing}
-          className="text-[11px] font-semibold text-white/60 hover:text-white disabled:opacity-40"
-        >
-          Remove
-        </button>
-      </div>
-      <div className="mb-2">
-        <RangeSlider size="sm" label="Floor" value={floorPct} min={0} max={100} step={1} onChange={onFloorChange} />
-      </div>
-      <RangeSlider size="sm" label="Cap" value={capPct} min={0} max={100} step={1} onChange={onCapChange} />
-    </div>
-  )
-}
-
-// Small add-row form, collapsed to a "+ Add ... constraint" glass-chip button
-// until clicked -- mirrors Settings.tsx's "+ New rule" / rule-form pattern
-// exactly (same border/spacing/Save-Cancel button styling). Ticker-only now.
-function AddTickerConstraintForm({ onCreate, availableTickers, defaultCapPct }: {
-  onCreate: (ticker: string, floorPct: number, capPct: number) => Promise<unknown>
-  availableTickers: string[]
-  defaultCapPct: number
-}) {
-  const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [floor, setFloor] = useState(0)
-  const [cap, setCap] = useState(defaultCapPct)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const resetForm = () => {
-    setName('')
-    setFloor(0)
-    setCap(defaultCapPct)
-    setError(null)
-  }
-
-  const handleCancel = () => {
-    setOpen(false)
-    resetForm()
-  }
-
-  const handleCreate = async () => {
-    const normalized = normalizeTicker(name)
-    if (!normalized) {
-      setError('Enter a ticker')
-      return
-    }
-    setSaving(true)
-    setError(null)
-    try {
-      await onCreate(normalized, floor, cap)
-      setOpen(false)
-      resetForm()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create constraint')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  if (!open) {
-    if (availableTickers.length > 0) {
-      return (
-        <label className="ghost-add flex items-center justify-center gap-[7px] h-10 text-[12.5px] font-semibold cursor-pointer">
-          <span>+ Add ticker constraint</span>
-          <select
-            value=""
-            aria-label="Add ticker constraint"
-            onChange={e => {
-              if (!e.target.value) return
-              setName(e.target.value)
-              setFloor(0)
-              setCap(defaultCapPct)
-              setError(null)
-              setOpen(true)
-            }}
-            className="bg-transparent border-none outline-none text-white/70 cursor-pointer"
-          >
-            <option value="">Pick…</option>
-            {availableTickers.map(ticker => (
-              <option key={ticker} value={ticker}>{ticker}</option>
-            ))}
-          </select>
-        </label>
-      )
-    }
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="ghost-add w-full h-10 text-[12.5px] font-semibold"
-      >
-        + Add ticker constraint
-      </button>
-    )
-  }
-
-  return (
-    <div className="border border-ledger-border-subtle rounded-[9px] p-[12px] space-y-[10px]">
-      <input
-        autoFocus
-        type="text"
-        value={name}
-        onChange={e => setName(e.target.value)}
-        onBlur={() => setName(prev => normalizeTicker(prev))}
-        placeholder="e.g. VOO"
-        className="w-full glass-chip px-[10px] py-[6px] text-[12px] text-ledger-text-primary placeholder-ledger-text-faintest focus:outline-none focus:border-white/60"
-      />
-      <RangeSlider label="Floor" value={floor} min={0} max={100} step={1} onChange={setFloor} />
-      <RangeSlider label="Cap" value={cap} min={0} max={100} step={1} onChange={setCap} />
-      {error && <p className="text-[11.5px] text-ledger-negative">{error}</p>}
-      <div className="flex gap-[8px]">
-        <button
-          onClick={handleCreate}
-          disabled={saving}
-          className="flex-1 bg-ledger-accent text-ledger-accent-on rounded-[7px] py-[7px] text-[12.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-        <button
-          onClick={handleCancel}
-          className="px-[14px] rounded-[7px] border border-ledger-border-input text-[12.5px] text-ledger-text-secondary hover:bg-ledger-inset transition-colors"
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// Always renders all 11 sectors (SECTORS above), regardless of whether a
-// SectorConstraint row exists for them. A sector with no row is fully
-// unconstrained (matches sector_constraint_service.py's "absent = 0-100"
-// rule exactly -- nothing changes server-side just from being shown here)
-// and its sliders rest at 0/100 with only the S&P reference tick for
-// context. The FIRST drag on an unconstrained sector creates a real
-// constraint; subsequent drags update it. A "Reset" link (shown only once a
-// real constraint exists) deletes the row, returning to the unconstrained
-// resting state.
-function SectorConstraintsGrid({ constraints, resettingId, onFloorChange, onCapChange, onReset }: {
-  constraints: SectorConstraint[]
-  resettingId: number | null
-  onFloorChange: (sectorKey: string, existing: SectorConstraint | undefined, v: number) => void
-  onCapChange: (sectorKey: string, existing: SectorConstraint | undefined, v: number) => void
-  onReset: (existing: SectorConstraint) => void
-}) {
-  const bySector = new Map(constraints.map(c => [c.sector, c]))
-  return (
-    <>
-      {SECTORS.map(s => {
-        const existing = bySector.get(s.key)
-        const floorPct = existing?.floor_pct ?? 0
-        const capPct = existing?.cap_pct ?? 100
-        const referenceLabel = `S&P 500: ~${s.sp500WeightPct}%`
-        return (
-          <div key={s.key} className="glass-chip px-3 py-2.5 mb-2.5">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-[13px] font-bold">{s.label}</span>
-              <div className="flex items-center gap-2.5">
-                <span className="text-[11px] text-white/40">~{s.sp500WeightPct}%</span>
-                {existing && (
-                  <button
-                    type="button"
-                    disabled={resettingId === existing.id}
-                    onClick={() => onReset(existing)}
-                    className="text-[11px] font-semibold text-white/60 hover:text-white disabled:opacity-40"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="mb-2">
-              <RangeSlider
-                size="sm" label="Floor" value={floorPct} min={0} max={100} step={1}
-                referenceValue={s.sp500WeightPct} referenceLabel={referenceLabel}
-                onChange={v => onFloorChange(s.key, existing, v)}
-              />
-            </div>
-            <RangeSlider
-              size="sm" label="Cap" value={capPct} min={0} max={100} step={1}
-              referenceValue={s.sp500WeightPct} referenceLabel={referenceLabel}
-              onChange={v => onCapChange(s.key, existing, v)}
-            />
-          </div>
-        )
-      })}
-    </>
-  )
-}
-
-// The toggle and its settings (sliders, sector grid, ticker constraints) are
-// owned here; the LIVE toggle value and its mutator come from the parent
-// (Investments.tsx also needs `prefs.advanced_enabled` to decide whether to
-// show the results section, so it owns the single useOptimizationPreferences
-// instance rather than each side keeping its own copy that could drift).
-//
-// Settings/constraint edits persist immediately (PUT/POST/DELETE per drag or
-// click) but do NOT trigger a re-optimization by themselves anymore -- only
-// clicking "Run optimization" (onRun) does. Dragging a slider used to fire a
-// full backend re-solve (two SLSQP objectives + a 20-point frontier sweep)
-// on every tick of a native <input type="range">, which is many times per
-// second while dragging; this also fixes that.
-//
-// Run waits for those writes to finish. The button sits directly under the
-// sliders, so a click in the same moment as the last drag used to start the
-// solve before the PUT committed and the new weights came back identical.
-export default function OptimizationPreferencesPanel({ prefs, updatePrefs, onRun, running, heldTickers = [], className = '' }: {
-  prefs: OptimizationSettings | null
-  updatePrefs: (patch: Partial<OptimizationSettings>) => Promise<OptimizationSettings>
-  onRun: () => void | Promise<void>
-  running: boolean
-  heldTickers?: string[]
-  className?: string
-}) {
-  const { data: sectorConstraints, create: createSector, update: updateSector, remove: removeSector } = useSectorConstraints()
-  const { data: tickerConstraints, create: createTicker, update: updateTicker, remove: removeTicker } = useTickerConstraints()
-  const [resettingSectorId, setResettingSectorId] = useState<number | null>(null)
-  const [removingTickerId, setRemovingTickerId] = useState<number | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [starting, setStarting] = useState(false)
-  const inflight = useRef(new Set<Promise<unknown>>())
-
-  const track = <T,>(mutation: Promise<T>): Promise<T> => {
-    inflight.current.add(mutation)
-    const clear = () => inflight.current.delete(mutation)
-    mutation.then(clear, clear)
-    return mutation
-  }
-
-  // Every mutation in this panel routes through here so failures are always
-  // visible (previously: console.error only, so e.g. dragging an existing
-  // constraint's floor above its own cap -- which the backend correctly
-  // rejects with 422 -- silently did nothing from the user's perspective).
-  const runMutation = async <T,>(mutation: Promise<T>, fallbackMessage: string): Promise<T | undefined> => {
-    track(mutation)
-    try {
-      const result = await mutation
-      setError(null)
-      return result
-    } catch (err) {
-      setError(err instanceof Error ? err.message : fallbackMessage)
-      return undefined
-    }
-  }
-
-  const handleRunClick = async () => {
-    if (running || starting) return
-    setStarting(true)
-    try {
-      while (inflight.current.size > 0) {
-        await Promise.allSettled([...inflight.current])
-      }
-      await onRun()
-    } finally {
-      setStarting(false)
-    }
-  }
-
-  if (!prefs) return null
-
-  const availableTickers = heldTickers.filter(t => !tickerConstraints.some(c => c.ticker === t))
-
-  const handleSectorFloorChange = (sectorKey: string, existing: SectorConstraint | undefined, v: number) =>
-    runMutation(
-      existing
-        ? updateSector(existing.id, { sector: sectorKey, floor_pct: v, cap_pct: existing.cap_pct })
-        : createSector({ sector: sectorKey, floor_pct: v, cap_pct: 100 }),
-      'Failed to update sector constraint',
-    )
-
-  const handleSectorCapChange = (sectorKey: string, existing: SectorConstraint | undefined, v: number) =>
-    runMutation(
-      existing
-        ? updateSector(existing.id, { sector: sectorKey, floor_pct: existing.floor_pct, cap_pct: v })
-        : createSector({ sector: sectorKey, floor_pct: 0, cap_pct: v }),
-      'Failed to update sector constraint',
-    )
-
-  const handleResetSector = async (existing: SectorConstraint) => {
-    setResettingSectorId(existing.id)
-    await runMutation(removeSector(existing.id), 'Failed to reset sector constraint')
-    setResettingSectorId(null)
-  }
-
-  const handleRemoveTicker = async (id: number) => {
-    setRemovingTickerId(id)
-    await runMutation(removeTicker(id), 'Failed to remove ticker constraint')
-    setRemovingTickerId(null)
-  }
-
-  return (
-    <div className={`glass-card flex flex-col px-[22px] pt-5 pb-[18px] min-h-0 ${className}`}>
-      <div className="flex items-center justify-between shrink-0">
-        <div className="text-[15px] font-bold tracking-[-0.02em]">Advanced optimization</div>
-        <Toggle enabled={prefs.advanced_enabled} onToggle={() => runMutation(
-          updatePrefs({ advanced_enabled: !prefs.advanced_enabled }),
-          'Failed to update optimization preferences',
-        )} />
-      </div>
-      {prefs.advanced_enabled && (
-        <>
-          <div className="flex-1 min-h-0 overflow-y-auto soft-scrollbar mt-4 pr-1">
-            {error && (
-              <div className="text-[11.5px] text-ledger-negative mb-3">
-                {error}
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-5 mb-[18px]">
-              <RangeSlider label="Position cap" value={prefs.position_cap_pct} min={2} max={50} step={1}
-                onChange={v => runMutation(
-                  updatePrefs({ position_cap_pct: v }), 'Failed to update optimization preferences',
-                )} />
-              <RangeSlider label="Diversification" value={prefs.concentration_strength * 100} min={0} max={100} step={5}
-                onChange={v => runMutation(
-                  updatePrefs({ concentration_strength: v / 100 }), 'Failed to update optimization preferences',
-                )} />
-            </div>
-
-            <div className="text-[12px] font-bold mb-2.5">
-              Sector constraints{' '}
-              <span className="text-white/40 font-medium">— S&amp;P 500 weight marked for reference</span>
-            </div>
-            <SectorConstraintsGrid
-              constraints={sectorConstraints}
-              resettingId={resettingSectorId}
-              onFloorChange={handleSectorFloorChange}
-              onCapChange={handleSectorCapChange}
-              onReset={handleResetSector}
-            />
-
-            <div className="text-[12px] font-bold mt-3.5 mb-2.5">
-              Ticker constraints{' '}
-              <span className="text-white/40 font-medium">— overrides the position cap for that ticker</span>
-            </div>
-            {tickerConstraints.map(c => (
-              <ConstraintRow
-                key={c.id}
-                name={c.ticker}
-                floorPct={c.floor_pct}
-                capPct={c.cap_pct}
-                removing={removingTickerId === c.id}
-                onFloorChange={v => runMutation(
-                  updateTicker(c.id, { ticker: c.ticker, floor_pct: v, cap_pct: c.cap_pct }),
-                  'Failed to update ticker constraint',
-                )}
-                onCapChange={v => runMutation(
-                  updateTicker(c.id, { ticker: c.ticker, floor_pct: c.floor_pct, cap_pct: v }),
-                  'Failed to update ticker constraint',
-                )}
-                onRemove={() => handleRemoveTicker(c.id)}
-              />
-            ))}
-            <AddTickerConstraintForm
-              availableTickers={availableTickers}
-              defaultCapPct={prefs.position_cap_pct}
-              onCreate={async (ticker, floor_pct, cap_pct) => {
-                const created = await runMutation(
-                  createTicker({ ticker, floor_pct, cap_pct }),
-                  'Failed to create ticker constraint',
-                )
-                if (!created) throw new Error('Failed to create ticker constraint')
-              }}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRunClick}
-            disabled={running || starting}
-            className="solid-cta rounded-[13px] flex items-center justify-center gap-2 h-11 mt-3.5 text-[13.5px] font-bold shrink-0"
-          >
-            {running || starting ? 'Optimizing…' : 'Run optimization'}
+    <div className="glass-chip px-3 py-2.5 mb-2">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <span className="text-[12.5px] font-bold">{name}</span>
+        <span className="flex items-center gap-2.5 shrink-0">
+          {reference !== undefined && <span className="text-[11px] text-ledger-text-muted">S&amp;P 500 about {reference}%</span>}
+          <button type="button" onClick={onRemove} aria-label={`Remove the limit on ${name}`} className="text-[11.5px] font-semibold text-white/60 hover:text-white">
+            Remove
           </button>
-        </>
-      )}
+        </span>
+      </div>
+      {/* The server refuses a lowest above the highest, so moving one past the other takes it along */}
+      <div className="mb-2">
+        <PercentSlider small label="At least" value={floor} reference={reference} onSave={v => onSave(v, Math.max(v, cap))} />
+      </div>
+      <PercentSlider small label="At most" value={cap} reference={reference} onSave={v => onSave(Math.min(v, floor), v)} />
     </div>
+  )
+}
+
+function AddLimit({ label, options, onAdd }: { label: string; options: { value: string; label: string }[]; onAdd: (value: string) => void }) {
+  if (options.length === 0) return null
+  return (
+    <select
+      value=""
+      aria-label={label}
+      onChange={e => e.target.value && onAdd(e.target.value)}
+      className="ghost-add w-full h-9 text-[12px] font-semibold text-center cursor-pointer appearance-none"
+      style={{ textAlignLast: 'center' }}
+    >
+      <option value="">+ {label}</option>
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  )
+}
+
+/** The user's settings. Every change is saved and then `onChanged` asks for new numbers. */
+export default function OptimizationPreferencesPanel({ prefs, updatePrefs, onChanged, optimization }: {
+  prefs: OptimizationSettings
+  updatePrefs: (patch: Partial<OptimizationSettings>) => Promise<OptimizationSettings>
+  onChanged: () => Promise<unknown>
+  optimization: OptimizationSuggestion
+}) {
+  const sectors = useSectorConstraints()
+  const tickers = useTickerConstraints()
+  const [error, setError] = useState<string | null>(null)
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const waiting = useRef(0)
+
+  // One change at a time and in order, so that an older value never overwrites a newer one. Only the last asks for numbers
+  const save = (change: () => Promise<unknown>) => {
+    waiting.current += 1
+    const done = queue.current.then(async () => {
+      try {
+        await change()
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not save this setting')
+      } finally {
+        waiting.current -= 1
+      }
+      if (waiting.current === 0) await onChanged()
+    })
+    queue.current = done
+    return done
+  }
+
+  const row = optimization.tickers.find(t => t.label)
+  const most = Math.floor(optimization.max_market_share_pct ?? 100)
+  const today = Math.min(Math.round(row?.current_weight_pct ?? 0), most)
+  const share = Math.min(Math.round(prefs.market_share_pct ?? today), most)
+  const limits = sectors.data.length + tickers.data.length
+  const used = optimization.position_cap_used_pct
+
+  return (
+    <section className="glass-card px-[22px] pt-5 pb-[18px]">
+      <h2 className="text-[15px] font-bold tracking-[-0.02em]">Optimization</h2>
+      {error && <p role="alert" className="mt-3 text-[11.5px] text-ledger-negative">{error}</p>}
+      <div className="mt-5 space-y-7">
+        {row && (
+          <PercentSlider
+            label="S&P 500 share" value={share} max={most}
+            onSave={v => save(() => updatePrefs({ market_share_pct: v }))}
+            action={share !== today && (
+              <button
+                type="button"
+                onClick={() => save(() => updatePrefs({ market_share_pct: null }))}
+                className="text-[11.5px] font-semibold text-white/60 hover:text-white"
+              >
+                Reset to {today}%
+              </button>
+            )}
+          />
+        )}
+        <PercentSlider
+          label="Most in one company" value={prefs.position_cap_pct} min={2} max={50}
+          onSave={v => save(() => updatePrefs({ position_cap_pct: v }))}
+          shown={used !== null && optimization.position_cap_note && (
+            <span
+              tabIndex={0}
+              aria-describedby="cap-note"
+              className="group relative inline-block cursor-help underline decoration-dotted decoration-white/40 underline-offset-4"
+            >
+              {used.toFixed(1)}%
+              <span
+                id="cap-note" role="tooltip"
+                className="hidden group-hover:block group-focus:block absolute right-0 top-full mt-2 z-30 w-[232px] px-3 py-2.5 rounded-[12px] border border-white/[0.14] text-left text-[11.5px] leading-snug"
+                style={{ background: 'rgb(12,16,22)', fontVariantNumeric: 'normal', fontFeatureSettings: 'normal', boxShadow: '0 18px 40px -24px rgba(0,0,0,0.9)' }}
+              >
+                {optimization.position_cap_note[0].toUpperCase() + optimization.position_cap_note.slice(1)}.
+              </span>
+            </span>
+          )}
+        />
+      </div>
+
+      <details className="mt-5">
+        <summary className="w-fit text-[12.5px] font-semibold text-white/60 hover:text-white cursor-pointer select-none">
+          More settings{limits > 0 && ` (${limits} ${limits === 1 ? 'limit' : 'limits'})`}
+        </summary>
+        <div className="mt-4 mb-7">
+          <PercentSlider
+            label="Diversification" value={Math.round(prefs.concentration_strength * 100)} step={5}
+            onSave={v => save(() => updatePrefs({ concentration_strength: v / 100 }))}
+          />
+        </div>
+
+        <h3 className="text-[12.5px] font-semibold mb-2">Sector limits</h3>
+        {sectors.data.map(c => {
+          const sector = SECTORS.find(s => s.key === c.sector)
+          return (
+            <LimitRow
+              key={c.id} name={sector?.label ?? c.sector} floor={c.floor_pct} cap={c.cap_pct} reference={sector?.sp500}
+              onSave={(floor_pct, cap_pct) => save(() => sectors.update(c.id, { sector: c.sector, floor_pct, cap_pct }))}
+              onRemove={() => save(() => sectors.remove(c.id))}
+            />
+          )
+        })}
+        <AddLimit
+          label="Add sector limit"
+          options={SECTORS.filter(s => !sectors.data.some(c => c.sector === s.key)).map(s => ({ value: s.key, label: s.label }))}
+          onAdd={sector => save(() => sectors.create({
+            sector, floor_pct: 0, cap_pct: Math.max(5, Math.ceil(1.25 * (SECTORS.find(s => s.key === sector)?.sp500 ?? 20))),
+          }))}
+        />
+
+        <h3 className="text-[12.5px] font-semibold mt-4 mb-2">Ticker limits</h3>
+        {tickers.data.map(c => (
+          <LimitRow
+            key={c.id} name={c.ticker} floor={c.floor_pct} cap={c.cap_pct}
+            onSave={(floor_pct, cap_pct) => save(() => tickers.update(c.id, { ticker: c.ticker, floor_pct, cap_pct }))}
+            onRemove={() => save(() => tickers.remove(c.id))}
+          />
+        ))}
+        <AddLimit
+          label="Add ticker limit"
+          options={optimization.tickers
+            .filter(t => !t.label && !tickers.data.some(c => c.ticker === t.ticker))
+            .map(t => ({ value: t.ticker, label: t.ticker }))}
+          onAdd={ticker => save(() => tickers.create({ ticker, floor_pct: 0, cap_pct: prefs.position_cap_pct }))}
+        />
+      </details>
+    </section>
   )
 }

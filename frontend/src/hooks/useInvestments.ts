@@ -209,6 +209,16 @@ export interface AllocationWeight {
   suggested_weight_pct: number
   current_dollar: number
   suggested_dollar: number
+  label?: string | null
+  holds?: string[]
+  current_risk_share_pct: number
+  suggested_risk_share_pct: number
+  cash_pct: number
+  beta_pct: number
+  tilt_pct: number
+  no_score: boolean
+  beta: number
+  volatility_pct: number
 }
 
 export interface ObjectiveResponse {
@@ -222,12 +232,8 @@ export interface ObjectiveResponse {
 export interface FrontierPoint {
   volatility_pct: number
   return_pct: number
-}
-
-export interface RandomPortfolioPoint {
-  volatility_pct: number
-  return_pct: number
-  sharpe: number
+  sharpe: number | null
+  weights_pct: Record<string, number>
 }
 
 export interface SectorBreakdownRow {
@@ -237,17 +243,9 @@ export interface SectorBreakdownRow {
   cap_pct: number
 }
 
-// Shared by cap_relaxed (a single entry-or-null, from relax_position_cap_if_needed)
-// and clip_log (a list of entries, from clip_sector_bounds) -- two different
-// producers with different shapes, hence every field is optional rather than
-// this being two types. Mirrors backend ClipLogEntry (routes/portfolio_risk.py).
+/** A note about the suggestion, such as a limit that could not be met. */
 export interface ClipLogEntry {
-  sector: string | null
-  requested_floor: number | null
-  clipped_to: number | null
-  requested_cap: number | null
-  relaxed_to: number | null
-  reason: string | null
+  reason: string
 }
 
 export interface OptimizationSuggestion {
@@ -260,68 +258,64 @@ export interface OptimizationSuggestion {
   suggested_sharpe: number | null
   data_points: number
   insufficient_data: boolean
-  advanced_enabled: boolean
   position_cap_pct: number
-  cap_relaxed: ClipLogEntry | null
+  /** Set when the cap left too little room and a higher one was used. */
+  position_cap_used_pct: number | null
+  position_cap_note: string | null
+  max_market_share_pct: number | null
+  model_as_of: string | null
+  model_stale: boolean
+  industry_warnings: string[]
+  suggested_industry_warnings: string[]
   objectives: ObjectiveResponse[]
   frontier_points: FrontierPoint[] | null
-  random_portfolios: RandomPortfolioPoint[] | null
+  frontier_lower_points: FrontierPoint[] | null
+  highest_sharpe: FrontierPoint | null
+  /** Random mixes, as [volatility, return]. */
+  possible_portfolios: [number, number][] | null
   sector_breakdown: SectorBreakdownRow[] | null
   clip_log: ClipLogEntry[]
 }
 
+/** `refetch` keeps the previous result on screen until the new one is there, also when the request fails. */
 export function useInvestmentsOptimization(lookbackDays: number = 365) {
   const [data, setData] = useState<OptimizationSuggestion | null>(null)
   const [loading, setLoading] = useState(true)
-  // The page fetches once on mount and again on Run optimization. A slow
-  // first solve can finish after the run the user just asked for and
-  // overwrite the new weights with the old ones. Only the latest request
-  // is allowed to write state. `run` is also on the query string so a
-  // URL-keyed webview cache cannot treat two solves as the same GET.
+  const [updating, setUpdating] = useState(false)
+  const [failed, setFailed] = useState(false)
+  // Only the latest request may write: a slow earlier one must not overwrite newer numbers. `run` is also on the query
+  // string so that a webview cache cannot treat two requests as the same one.
   const requestId = useRef(0)
 
-  // Exposes `refetch` (mirroring useOptimizationPreferences' useCallback
-  // shape below) because the advanced-mode view in Investments.tsx is gated
-  // on THIS response's `advanced_enabled`, while the toggle that flips it
-  // lives in OptimizationPreferencesPanel and writes through
-  // useOptimizationPreferences. Without a refetch the panel updated its own
-  // state instantly while the frontier chart, comparison tables and clip-log
-  // banner kept showing the pre-edit snapshot until a full page reload --
-  // i.e. the toggle looked broken on first use.
-  //
-  // Deliberately does NOT set `loading` back to true: `loading` here means
-  // "initial load in flight", and Investments.tsx gates the entire
-  // optimization section (the preferences panel included) on
-  // !optimizationLoading. Flipping it during a panel-triggered refetch would
-  // unmount the very panel the user is interacting with -- dropping an open
-  // add-constraint form and stealing focus mid-slider-drag. Keeping the
-  // previous data visible until the new response lands is the right
-  // behaviour for a background refresh.
-  const refetch = useCallback(() => {
+  const refetch = useCallback(async () => {
     const id = ++requestId.current
-    return fetchJson<OptimizationSuggestion>(
-      `/api/investments/risk/optimize?lookback_days=${lookbackDays}&run=${id}`,
-    )
-      .then(next => {
-        if (id === requestId.current) setData(next)
-      })
-      .catch(() => {
-        if (id === requestId.current) setData(null)
-      })
-      .finally(() => {
-        if (id === requestId.current) setLoading(false)
-      })
+    setUpdating(true)
+    try {
+      const next = await fetchJson<OptimizationSuggestion>(
+        `/api/investments/risk/optimize?lookback_days=${lookbackDays}&run=${id}`,
+      )
+      if (id !== requestId.current) return
+      setData(next)
+      setFailed(false)
+    } catch {
+      if (id === requestId.current) setFailed(true)
+    } finally {
+      if (id === requestId.current) {
+        setLoading(false)
+        setUpdating(false)
+      }
+    }
   }, [lookbackDays])
 
   useEffect(() => { refetch() }, [refetch])
 
-  return { data, loading, refetch }
+  return { data, loading, updating, failed, refetch }
 }
 
 export interface OptimizationSettings {
-  advanced_enabled: boolean
   position_cap_pct: number
   concentration_strength: number
+  market_share_pct: number | null
 }
 
 export function useOptimizationPreferences() {

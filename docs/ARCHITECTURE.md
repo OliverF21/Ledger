@@ -153,6 +153,22 @@ UI: `#investments` tab between Budgets and Trends.
 
 ---
 
+### Portfolio optimizer
+
+`GET /api/investments/risk/optimize` (and the `portfolio_optimization` MCP tool) suggests weights for the single stocks the
+user holds. It runs when the Investments page opens and after every change to its settings.
+
+- Expected return = cash + beta x the market's long-run premium + a factor tilt. Past returns of the holdings are not used.
+- The market is VOO and every other S&P 500 fund, one position, at a share the user sets. Other funds keep their weight.
+  Crypto is left out. A limit per company counts what is inside the funds.
+- `app/services/portfolio_engine.py` does the arithmetic. It is an exact copy of `model/optimizer.py`; a test keeps them equal.
+- `app/services/frontier_service.py` draws the efficient frontier at the chosen S&P 500 share, without the user's limits.
+- Beta, tilt and the premium come from `ledger_model.json`, built monthly by `model/`. The app ships a copy and downloads a
+  newer one at most once a week (`model_file_service.py`).
+- The risk matrix is Ledoit-Wolf on about three years of daily prices.
+
+See `model/README.md` and `model/ROADMAP.md` for how the model was tested and what it does not do.
+
 ## AI Advisor (MCP)
 
 ```

@@ -77,18 +77,16 @@ def test_get_and_put_optimization_settings(client, db_session, auth_headers):
     response = client.get("/api/investments/optimization-settings", headers=auth_headers)
     assert response.status_code == 200
     body = response.json()
-    assert body["advanced_enabled"] is False
     assert body["position_cap_pct"] == 10.0
     assert body["concentration_strength"] == 0.5
 
     response = client.put(
         "/api/investments/optimization-settings",
-        json={"advanced_enabled": True, "position_cap_pct": 15.0, "concentration_strength": 0.7},
+        json={"position_cap_pct": 15.0, "concentration_strength": 0.7},
         headers=auth_headers,
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["advanced_enabled"] is True
     assert body["position_cap_pct"] == 15.0
     assert body["concentration_strength"] == 0.7
 
@@ -96,7 +94,6 @@ def test_get_and_put_optimization_settings(client, db_session, auth_headers):
     followup = client.get("/api/investments/optimization-settings", headers=auth_headers)
     assert followup.status_code == 200
     followup_body = followup.json()
-    assert followup_body["advanced_enabled"] is True
     assert followup_body["position_cap_pct"] == 15.0
     assert followup_body["concentration_strength"] == 0.7
 
@@ -120,14 +117,14 @@ def test_optimization_settings_rejects_out_of_range_cap_and_strength(client, aut
 def test_optimization_settings_null_coalescing_on_get_and_put(client, db_session, auth_headers):
     """Simulates a pre-existing DB row that predates the migration adding
     these columns (models.py:55-58): _ensure_columns()'s ALTER TABLE ADD
-    COLUMN carries no DEFAULT clause, so real rows can have all three
+    COLUMN carries no DEFAULT clause, so real rows can have the
     optimization_* fields NULL despite their declared ORM default=. GET must
-    not 500 (float(None)/bool(None) would raise) and must fall back to the
+    not 500 (float(None) would raise) and must fall back to the
     documented defaults; PUT must apply the same fallback when echoing back
     any field the caller didn't send this call, since the DB can still hold
     NULL for it.
 
-    A direct ORM `user.optimization_advanced_enabled = None` write can't
+    A direct ORM `user.optimization_position_cap_pct = None` write can't
     reproduce this: db_session's table was built via Base.metadata.create_all(),
     which (unlike _ensure_columns()'s bare ALTER TABLE) faithfully encodes the
     model's `nullable=False` into the actual SQLite schema, so SQLite itself
@@ -141,7 +138,6 @@ def test_optimization_settings_null_coalescing_on_get_and_put(client, db_session
     engine = db_session.get_bind()
     with engine.begin() as conn:
         for column, col_type in [
-            ("optimization_advanced_enabled", "BOOLEAN"),
             ("optimization_position_cap_pct", "NUMERIC(5, 2)"),
             ("optimization_concentration_strength", "NUMERIC(3, 2)"),
         ]:
@@ -151,13 +147,12 @@ def test_optimization_settings_null_coalescing_on_get_and_put(client, db_session
     response = client.get("/api/investments/optimization-settings", headers=auth_headers)
     assert response.status_code == 200
     body = response.json()
-    assert body["advanced_enabled"] is False
     assert body["position_cap_pct"] == 10.0
     assert body["concentration_strength"] == 0.5
 
-    # Only position_cap_pct is sent; advanced_enabled/concentration_strength
-    # remain NULL in the DB and must still coalesce to their documented
-    # defaults in the response rather than raising.
+    # Only position_cap_pct is sent; concentration_strength
+    # remains NULL in the DB and must still coalesce to its documented
+    # default in the response rather than raising.
     response = client.put(
         "/api/investments/optimization-settings",
         json={"position_cap_pct": 20.0},
@@ -166,7 +161,6 @@ def test_optimization_settings_null_coalescing_on_get_and_put(client, db_session
     assert response.status_code == 200
     body = response.json()
     assert body["position_cap_pct"] == 20.0
-    assert body["advanced_enabled"] is False
     assert body["concentration_strength"] == 0.5
 
 
@@ -219,7 +213,7 @@ def test_sector_constraint_sector_name_is_normalized_server_side(client, auth_he
     sector_data_provider._norm_sector_name produces for TickerClassification's
     sector keys -- lowercased with underscores, spaces and hyphens stripped.
 
-    clip_sector_bounds matches constraints to exposure-matrix columns by
+    The optimizer matches constraints to exposure-matrix columns by
     exact string equality, so an unnormalized name is a constraint that
     silently never applies to anything. The frontend normalizes before
     calling, but the API is reachable without it.
@@ -259,7 +253,7 @@ def test_sector_constraint_duplicate_check_uses_the_normalized_name(client, auth
 
 def test_ticker_constraint_name_is_not_normalized(client, auth_headers):
     """The sector normalization must NOT leak onto tickers: they're matched
-    against synced uppercase symbols (build_ticker_bounds), a different
+    against synced uppercase symbols (in optimization_service), a different
     convention entirely. Lowercasing "VOO" to "voo" would break exactly the
     matching it's meant to help."""
     created = client.post(
@@ -481,3 +475,12 @@ def test_ticker_constraint_missing_id_returns_404(client, auth_headers):
 
     deleted = client.delete("/api/investments/ticker-constraints/9999", headers=auth_headers)
     assert deleted.status_code == 404
+
+
+def test_market_share_is_empty_by_default_can_be_set_and_cleared(client, db_session):
+    url = "/api/investments/optimization-settings"
+    assert client.get(url).json()["market_share_pct"] is None
+    assert client.put(url, json={"market_share_pct": 55}).json()["market_share_pct"] == 55
+    assert client.put(url, json={"position_cap_pct": 20}).json()["market_share_pct"] == 55  # not sent: kept
+    assert client.put(url, json={"market_share_pct": None}).json()["market_share_pct"] is None
+    assert client.put(url, json={"market_share_pct": 101}).status_code == 422

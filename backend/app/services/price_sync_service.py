@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.models import Holding, MarketPrice, Security
 from app.price_provider import fetch_daily_closes
 
-BENCHMARK_TICKERS = ["SPY", "BTC-USD"]
+BENCHMARK_TICKERS = ["SPY", "VOO", "BTC-USD"]  # VOO: the optimizer's market
 BACKFILL_DAYS = 1100  # ~3yr so fresh installs / new tickers have room past a 1yr lookback (optimizer, beta)
 
 

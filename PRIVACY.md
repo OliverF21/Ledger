@@ -1,6 +1,6 @@
 # Privacy & Data Handling
 
-*Last updated: 2026-07-15*
+*Last updated: 2026-12-25*
 
 **Short version: the Ledger project cannot leak data it never receives.** Ledger is self-hosted software that runs entirely on your computer. The project operates no server, runs no database except for the one you run off your machine, includes no analytics or telemetry, and has no way to see, collect, or access your data or your usage.
 
@@ -35,6 +35,7 @@ the features you use.
 | **Plaid**                                 | Linking a bank and every sync                               | Requests using *your* Plaid keys; Plaid returns your transactions/balances                     | Your Plaid account  |
 | **Your bank / brokerage**                 | Via Plaid, when linking/syncing                             | Handled by Plaid; Ledger never sees your bank login                                            | Yours               |
 | **GitHub**                                | Desktop app launch (update check) and downloads             | A version check and, if updating, the download request — exposes your IP to GitHub             | n/a                 |
+| **GitHub** (model file)                  | At start-up and nightly, at most one download a week          | A download of a public file, with no tickers or identifier. Exposes your IP to GitHub          | n/a                 |
 | **Google Fonts** (`fonts.googleapis.com`) | Loading the web UI                                          | A font request — exposes your IP to Google                                                     | n/a                 |
 | **Resend** (optional)                     | Only if you enable the weekly email or email password-reset | The email and *your* Resend API key                                                            | Your Resend account |
 | **Alert webhook** (optional)              | Only if you set `ALERT_WEBHOOK_URL`                         | Alert text to the Slack/Discord/ntfy URL you chose                                             | Yours               |

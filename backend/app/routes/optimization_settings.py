@@ -1,9 +1,9 @@
 """
 Optimization preferences + sector/ticker constraint CRUD, backing the
-advanced Black-Litterman optimizer's user-configurable inputs (see
+optimizer's user-configurable inputs (see
 app/services/optimization_service.py):
-- GET/PUT /investments/optimization-settings         : the three User.optimization_*
-  preference columns (advanced_enabled, position_cap_pct, concentration_strength)
+- GET/PUT /investments/optimization-settings         : the User.optimization_*
+  preference columns (position_cap_pct, concentration_strength, market_share_pct)
 - GET/POST/PUT/DELETE /investments/sector-constraints[/{id}] : per-sector floor/cap
 - GET/POST/PUT/DELETE /investments/ticker-constraints[/{id}] : per-ticker floor/cap
 
@@ -31,8 +31,7 @@ def _validate_floor_cap(floor_pct: float, cap_pct: float) -> None:
     whose floor/cap semantics are identical.
 
     This is load-bearing, not cosmetic: both floor/cap pairs flow straight
-    into scipy.optimize.minimize's `bounds` (via
-    sector_constraint_service.build_ticker_bounds / clip_sector_bounds), and
+    into the optimizer's bounds, and
     scipy raises `ValueError: An upper bound is less than the corresponding
     lower bound` on an inverted pair -- uncaught, that surfaced as an HTTP
     500 from /api/investments/risk/optimize, i.e. one bad slider drag in the
@@ -63,31 +62,27 @@ DEFAULT_CONCENTRATION_STRENGTH = 0.5
 
 
 class OptimizationSettingsResponse(BaseModel):
-    advanced_enabled: bool
     position_cap_pct: float
     concentration_strength: float
+    market_share_pct: float | None  # share in the market (S&P 500) the user wants; null = keep today's
 
 
 class OptimizationSettingsUpdate(BaseModel):
-    advanced_enabled: bool | None = None
     position_cap_pct: float | None = Field(default=None, gt=0, le=100)
     concentration_strength: float | None = Field(default=None, ge=0, le=1)
+    market_share_pct: float | None = Field(default=None, ge=0, le=100)  # sending null goes back to today's share
 
 
 def _settings_response(user: User) -> OptimizationSettingsResponse:
-    """NULL-coalesce User's three optimization_* columns to their documented
+    """NULL-coalesce User's optimization_* columns to their documented
     defaults before building the response -- see DEFAULT_POSITION_CAP_PCT's
     comment above and optimization_service.py's build_optimization_suggestion,
     which establishes this exact pattern. Without this, a pre-existing row
-    with any of these three fields NULL would crash here: float(None) raises
-    TypeError, and advanced_enabled=None fails OptimizationSettingsResponse's
-    bool field validation. Shared by GET and PUT so both stay in sync -- PUT
+    with any of these fields NULL would crash here: float(None) raises
+    TypeError. Shared by GET and PUT so both stay in sync -- PUT
     only overwrites fields the caller actually sent, so any field it didn't
     send can still be NULL when read back for the response."""
     return OptimizationSettingsResponse(
-        advanced_enabled=(
-            False if user.optimization_advanced_enabled is None else bool(user.optimization_advanced_enabled)
-        ),
         position_cap_pct=(
             DEFAULT_POSITION_CAP_PCT if user.optimization_position_cap_pct is None
             else float(user.optimization_position_cap_pct)
@@ -95,6 +90,9 @@ def _settings_response(user: User) -> OptimizationSettingsResponse:
         concentration_strength=(
             DEFAULT_CONCENTRATION_STRENGTH if user.optimization_concentration_strength is None
             else float(user.optimization_concentration_strength)
+        ),
+        market_share_pct=(
+            None if user.optimization_market_share_pct is None else float(user.optimization_market_share_pct)
         ),
     )
 
@@ -109,12 +107,12 @@ async def get_optimization_settings(db: Session = Depends(get_db)):
 async def update_optimization_settings(body: OptimizationSettingsUpdate, db: Session = Depends(get_db)):
     try:
         user = db.query(User).filter_by(id=1).one()
-        if body.advanced_enabled is not None:
-            user.optimization_advanced_enabled = body.advanced_enabled
         if body.position_cap_pct is not None:
             user.optimization_position_cap_pct = body.position_cap_pct
         if body.concentration_strength is not None:
             user.optimization_concentration_strength = body.concentration_strength
+        if "market_share_pct" in body.model_fields_set:
+            user.optimization_market_share_pct = body.market_share_pct
         db.commit()
         return _settings_response(user)
     except Exception as e:
@@ -136,7 +134,7 @@ class SectorConstraintPayload(BaseModel):
         # TickerClassification.sector_weights_json.
         #
         # That shared origin is the whole point:
-        # sector_constraint_service.clip_sector_bounds matches constraints to
+        # optimization_service matches constraints to
         # exposure-matrix columns by exact string equality, so a constraint
         # stored as "Financial Services" can never match a classification
         # stored as "financialservices" -- it just silently does nothing
@@ -154,7 +152,7 @@ class SectorConstraintPayload(BaseModel):
         #
         # Deliberately NOT applied to TickerConstraintPayload: tickers are
         # matched against synced uppercase symbols, a different convention
-        # (see build_ticker_bounds).
+        # (see _ticker_limits in optimization_service).
         self.sector = _norm_sector_name(self.sector)
         _validate_floor_cap(self.floor_pct, self.cap_pct)
         return self

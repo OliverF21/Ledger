@@ -179,72 +179,79 @@ const SP500_SECTORS: Record<string, number> = {
   'Communication Services': 9, Industrials: 8, 'Consumer Defensive': 6, Energy: 4,
 }
 
-/** Weights the optimizer demo uses for both the current and suggested books. */
-const OPTIMIZER_TICKERS = [
-  { ticker: 'VTI', current_weight_pct: 46.7, suggested_weight_pct: 38.2, current_dollar: 91309.68, suggested_dollar: 74680.35 },
-  { ticker: 'VOO', current_weight_pct: 21.6, suggested_weight_pct: 26.4, current_dollar: 42254.85, suggested_dollar: 51625.37 },
-  { ticker: 'AAPL', current_weight_pct: 14.3, suggested_weight_pct: 11.8, current_dollar: 27948, suggested_dollar: 23074.98 },
-  { ticker: 'NVDA', current_weight_pct: 2.8, suggested_weight_pct: 6.9, current_dollar: 5401.2, suggested_dollar: 13493 },
-  { ticker: 'BND', current_weight_pct: 9.7, suggested_weight_pct: 14.4, current_dollar: 18988.8, suggested_dollar: 28159.29 },
-  { ticker: 'SCHD', current_weight_pct: 0.3, suggested_weight_pct: 2.3, current_dollar: 499.57, suggested_dollar: 4497.67 },
-]
+/** Made-up optimizer answer: a market position, three stocks and a bond fund. */
+const OPTIMIZER_TICKERS = ([
+  // ticker, today %, suggested %, share of risk today/suggested, beta part, tilt, no score
+  ['VOO', 50, 50, 46, 50, 7.2, 0, false],
+  ['AAPL', 22, 14, 27, 17, 7.4, 0.7, false],
+  ['NVDA', 12, 9, 24, 18, 13.7, -1.0, false],
+  ['KO', 6, 17, 2, 13, 2.2, 1.1, false],
+  ['BND', 10, 10, 1, 2, 0.7, 0, true],
+] as const).map(([ticker, today, suggested, risk, newRisk, beta, tilt, noScore]) => ({
+  ticker,
+  current_weight_pct: today,
+  suggested_weight_pct: suggested,
+  current_dollar: today * 1955,
+  suggested_dollar: suggested * 1955,
+  label: ticker === 'VOO' ? 'S&P 500' : null,
+  holds: ticker === 'VOO' ? ['SPY', 'VOO'] : [],
+  current_risk_share_pct: risk,
+  suggested_risk_share_pct: newRisk,
+  cash_pct: 4.4,
+  beta_pct: beta,
+  tilt_pct: tilt,
+  no_score: noScore,
+  beta: Math.round((beta / 7.2) * 100) / 100,
+  volatility_pct: { VOO: 15.8, AAPL: 27, NVDA: 52, KO: 17, BND: 6 }[ticker],
+}))
 
-/**
- * Frontier + reference cloud for the optimizer panel. Shapes a plausible
- * concave frontier and a Dirichlet-ish cloud beneath it so the panel can be
- * reviewed without scipy — the real numbers come from
- * backend/app/services/optimization_service.py.
- *
- * The returned object matches OptimizationResponse (see Investments.tsx /
- * useInvestmentsOptimization), not the older internal field names.
- */
-function optimizerSuggestion() {
-  const frontier_points = Array.from({ length: 40 }, (_, i) => {
-    const t = i / 39
-    const vol = 6 + t * 16
-    return { volatility_pct: Math.round(vol * 100) / 100, return_pct: Math.round((5 + 17 * Math.sqrt(t) + t * 2) * 100) / 100 }
-  })
-  const random_portfolios = Array.from({ length: 80 }, (_, i) => {
-    const t = noise(i * 1.7)
-    const vol = 5 + t * 20
-    const ceiling = 5 + 17 * Math.sqrt((vol - 6) / 16 > 0 ? (vol - 6) / 16 : 0) + 2
-    const ret = ceiling - noise(i * 3.1) * 12
+/** Points on a made-up curve. */
+function demoCurve(upper: boolean) {
+  return Array.from({ length: 25 }, (_, i) => {
+    const a = i / 24
+    const volatility_pct = Math.round((11.5 + 14 * a ** 1.6) * 100) / 100
+    const return_pct = Math.round((9.6 + (upper ? 4.6 : -1.2) * a ** 0.8) * 100) / 100
     return {
-      volatility_pct: Math.round(vol * 100) / 100,
-      return_pct: Math.round(ret * 100) / 100,
-      sharpe: Math.round((ret / Math.max(vol, 0.01)) * 100) / 100,
+      volatility_pct, return_pct,
+      sharpe: Math.round(((return_pct - 4.4) / volatility_pct) * 100) / 100,
+      weights_pct: { VOO: 50, BND: 10, NVDA: Math.round(40 * a), KO: 40 - Math.round(40 * a) },
     }
   })
-  const maxSharpeTickers = OPTIMIZER_TICKERS
-  const maxUtilityTickers = OPTIMIZER_TICKERS.map(t => ({
-    ...t,
-    suggested_weight_pct: Math.round((t.suggested_weight_pct * 0.92 + 1.4) * 10) / 10,
-    suggested_dollar: Math.round(t.suggested_dollar * 1.08 * 100) / 100,
-  }))
+}
+
+/** Shaped like OptimizationResponse; the real numbers come from backend/app/services/optimization_service.py. */
+function optimizerSuggestion() {
   return {
     tickers: OPTIMIZER_TICKERS,
-    current_expected_return_pct: 12.4,
-    current_volatility_pct: 14.24,
-    current_sharpe: 0.94,
-    suggested_expected_return_pct: 15.1,
-    suggested_volatility_pct: 12.86,
-    suggested_sharpe: 1.21,
-    data_points: 248,
+    current_expected_return_pct: 11.7,
+    current_volatility_pct: 16.1,
+    current_sharpe: 0.45,
+    suggested_expected_return_pct: 10.9,
+    suggested_volatility_pct: 13.8,
+    suggested_sharpe: 0.47,
+    data_points: 752,
     insufficient_data: false,
-    advanced_enabled: false,
     position_cap_pct: 10,
-    cap_relaxed: null,
+    position_cap_used_pct: null,
+    position_cap_note: null,
+    max_market_share_pct: 90,
+    model_as_of: isoDaysAgo(20),
+    model_stale: false,
+    industry_warnings: ['Computers: 26% of the money, counting funds'],
+    suggested_industry_warnings: [],
     objectives: [
-      { name: 'max_sharpe', tickers: maxSharpeTickers, expected_return_pct: 15.1, volatility_pct: 12.86, sharpe: 1.21 },
-      { name: 'max_quadratic_utility', tickers: maxUtilityTickers, expected_return_pct: 18.2, volatility_pct: 17.4, sharpe: 1.08 },
+      { name: 'max_sharpe', tickers: OPTIMIZER_TICKERS, expected_return_pct: 10.9, volatility_pct: 13.8, sharpe: 0.47 },
     ],
-    frontier_points,
-    random_portfolios,
+    frontier_points: demoCurve(true),
+    frontier_lower_points: demoCurve(false).slice(0, 12),
+    highest_sharpe: demoCurve(true).reduce((best, p) => (p.sharpe > best.sharpe ? p : best)),
+    possible_portfolios: Array.from({ length: 500 }, (_, i) => {
+      const a = ((i * 37) % 500) / 500
+      return [12 + 13 * a ** 1.6 + ((i * 7) % 10) / 6, 9 + 4 * a - ((i * 13) % 17) / 12]
+    }),
     sector_breakdown: [
-      { sector: 'Technology', weight_pct: 17.1, floor_pct: 0, cap_pct: 100 },
-      { sector: 'Financial Services', weight_pct: 9.4, floor_pct: 0, cap_pct: 100 },
-      { sector: 'Healthcare', weight_pct: 6.2, floor_pct: 0, cap_pct: 100 },
-      { sector: 'Unclassified', weight_pct: 67.3, floor_pct: 0, cap_pct: 100 },
+      { sector: 'technology', weight_pct: 39, floor_pct: 0, cap_pct: 100 },
+      { sector: 'consumerdefensive', weight_pct: 20, floor_pct: 0, cap_pct: 100 },
     ],
     clip_log: [],
   }
@@ -561,7 +568,7 @@ function routes(url: URL): unknown | undefined {
       return optimizerSuggestion()
 
     case '/api/investments/optimization-settings':
-      return { advanced_enabled: false, position_cap_pct: 10, concentration_strength: 0.5 }
+      return { position_cap_pct: 10, concentration_strength: 0.5, market_share_pct: null }
 
     case '/api/investments/sector-constraints':
       return []
