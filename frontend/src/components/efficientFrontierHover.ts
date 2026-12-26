@@ -1,7 +1,5 @@
 export const MARKER_SNAP_PX = 28
 
-export type HoverKind = 'marker' | 'frontier'
-
 export interface PlotRect {
   left: number
   top: number
@@ -9,92 +7,62 @@ export interface PlotRect {
   bottom: number
 }
 
-export interface HoverMarker {
-  name: string
-  label: string
-  color: string
-  x: number
-  y: number
-  volatility_pct: number
-  return_pct: number
-  sharpe: number | null
-}
-
-export interface HoverFrontierPoint {
-  x: number
-  y: number
-  volatility_pct: number
-  return_pct: number
-  label: string
-}
-
-export interface FrontierHover {
-  kind: HoverKind
+/** Something on the chart that can be pointed at: a marker, or a point of the curve. */
+export interface HoverPoint {
   name?: string
   label: string
   color: string
+  x: number
+  y: number
   volatility_pct: number
   return_pct: number
   sharpe: number | null
-  x: number
-  y: number
+  weights_pct: Record<string, number>
+  /** One sentence on what this is. */
+  text?: string
+  /** Where its label is drawn, when pointing at the label should count too. */
+  labelBox?: PlotRect
 }
 
-function inPlot(pointer: { x: number; y: number }, plot: PlotRect): boolean {
-  return pointer.x >= plot.left && pointer.x <= plot.right
-    && pointer.y >= plot.top && pointer.y <= plot.bottom
+export interface FrontierHover extends HoverPoint {
+  kind: 'marker' | 'frontier'
+}
+
+function inside(pointer: { x: number; y: number }, box: PlotRect): boolean {
+  return pointer.x >= box.left && pointer.x <= box.right && pointer.y >= box.top && pointer.y <= box.bottom
+}
+
+function nearest(pointer: { x: number; y: number }, points: HoverPoint[]): { point: HoverPoint; distance: number } | null {
+  let best: { point: HoverPoint; distance: number } | null = null
+  for (const point of points) {
+    const distance = Math.hypot(pointer.x - point.x, pointer.y - point.y)
+    if (!best || distance < best.distance) best = { point, distance }
+  }
+  return best
 }
 
 export function pickFrontierHover(
   pointer: { x: number; y: number },
   plot: PlotRect,
-  markers: HoverMarker[],
-  frontier: HoverFrontierPoint[],
+  markers: HoverPoint[],
+  frontier: HoverPoint[],
 ): FrontierHover | null {
-  if (!inPlot(pointer, plot)) return null
+  if (!inside(pointer, plot)) return null
+  const labelled = markers.find(m => m.labelBox && inside(pointer, m.labelBox))
+  if (labelled) return { kind: 'marker', ...labelled }
+  const marker = nearest(pointer, markers)
+  if (marker && marker.distance <= MARKER_SNAP_PX) return { kind: 'marker', ...marker.point }
+  const point = nearest(pointer, frontier)
+  return point && { kind: 'frontier', ...point.point }
+}
 
-  let nearestMarker: HoverMarker | null = null
-  let markerDist = Infinity
-  for (const marker of markers) {
-    const d = Math.hypot(pointer.x - marker.x, pointer.y - marker.y)
-    if (d < markerDist) {
-      markerDist = d
-      nearestMarker = marker
-    }
-  }
-  if (nearestMarker && markerDist <= MARKER_SNAP_PX) {
-    return {
-      kind: 'marker',
-      name: nearestMarker.name,
-      label: nearestMarker.label,
-      color: nearestMarker.color,
-      volatility_pct: nearestMarker.volatility_pct,
-      return_pct: nearestMarker.return_pct,
-      sharpe: nearestMarker.sharpe,
-      x: nearestMarker.x,
-      y: nearestMarker.y,
-    }
-  }
-
-  if (frontier.length === 0) return null
-
-  let nearest = frontier[0]
-  let best = Math.hypot(pointer.x - nearest.x, pointer.y - nearest.y)
-  for (let i = 1; i < frontier.length; i++) {
-    const d = Math.hypot(pointer.x - frontier[i].x, pointer.y - frontier[i].y)
-    if (d < best) {
-      best = d
-      nearest = frontier[i]
-    }
-  }
-  return {
-    kind: 'frontier',
-    label: nearest.label,
-    color: '#82a9f2',
-    volatility_pct: nearest.volatility_pct,
-    return_pct: nearest.return_pct,
-    sharpe: null,
-    x: nearest.x,
-    y: nearest.y,
-  }
+/** The largest holdings and one line for the rest, so that the box stays small with many stocks. */
+export function largestHoldings(weights: Record<string, number>, show = 3): { name: string; pct: number }[] {
+  const held = Object.entries(weights)
+    .filter(([, pct]) => pct >= 0.05)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, pct]) => ({ name, pct }))
+  if (held.length <= show + 1) return held
+  const rest = held.slice(show)
+  return [...held.slice(0, show), { name: `${rest.length} others`, pct: rest.reduce((sum, h) => sum + h.pct, 0) }]
 }

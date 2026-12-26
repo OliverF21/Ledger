@@ -2,8 +2,8 @@
 Optimization preferences + sector/ticker constraint CRUD, backing the
 optimizer's user-configurable inputs (see
 app/services/optimization_service.py):
-- GET/PUT /investments/optimization-settings         : the three User.optimization_*
-  preference columns (advanced_enabled, position_cap_pct, concentration_strength)
+- GET/PUT /investments/optimization-settings         : the User.optimization_*
+  preference columns (position_cap_pct, concentration_strength, market_share_pct)
 - GET/POST/PUT/DELETE /investments/sector-constraints[/{id}] : per-sector floor/cap
 - GET/POST/PUT/DELETE /investments/ticker-constraints[/{id}] : per-ticker floor/cap
 
@@ -62,33 +62,27 @@ DEFAULT_CONCENTRATION_STRENGTH = 0.5
 
 
 class OptimizationSettingsResponse(BaseModel):
-    advanced_enabled: bool
     position_cap_pct: float
     concentration_strength: float
     market_share_pct: float | None  # share in the market (S&P 500) the user wants; null = keep today's
 
 
 class OptimizationSettingsUpdate(BaseModel):
-    advanced_enabled: bool | None = None
     position_cap_pct: float | None = Field(default=None, gt=0, le=100)
     concentration_strength: float | None = Field(default=None, ge=0, le=1)
     market_share_pct: float | None = Field(default=None, ge=0, le=100)  # sending null goes back to today's share
 
 
 def _settings_response(user: User) -> OptimizationSettingsResponse:
-    """NULL-coalesce User's three optimization_* columns to their documented
+    """NULL-coalesce User's optimization_* columns to their documented
     defaults before building the response -- see DEFAULT_POSITION_CAP_PCT's
     comment above and optimization_service.py's build_optimization_suggestion,
     which establishes this exact pattern. Without this, a pre-existing row
-    with any of these three fields NULL would crash here: float(None) raises
-    TypeError, and advanced_enabled=None fails OptimizationSettingsResponse's
-    bool field validation. Shared by GET and PUT so both stay in sync -- PUT
+    with any of these fields NULL would crash here: float(None) raises
+    TypeError. Shared by GET and PUT so both stay in sync -- PUT
     only overwrites fields the caller actually sent, so any field it didn't
     send can still be NULL when read back for the response."""
     return OptimizationSettingsResponse(
-        advanced_enabled=(
-            False if user.optimization_advanced_enabled is None else bool(user.optimization_advanced_enabled)
-        ),
         position_cap_pct=(
             DEFAULT_POSITION_CAP_PCT if user.optimization_position_cap_pct is None
             else float(user.optimization_position_cap_pct)
@@ -113,8 +107,6 @@ async def get_optimization_settings(db: Session = Depends(get_db)):
 async def update_optimization_settings(body: OptimizationSettingsUpdate, db: Session = Depends(get_db)):
     try:
         user = db.query(User).filter_by(id=1).one()
-        if body.advanced_enabled is not None:
-            user.optimization_advanced_enabled = body.advanced_enabled
         if body.position_cap_pct is not None:
             user.optimization_position_cap_pct = body.position_cap_pct
         if body.concentration_strength is not None:

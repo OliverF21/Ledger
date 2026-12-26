@@ -75,6 +75,8 @@ class AllocationWeight(BaseModel):
     beta_pct: float = 0.0
     tilt_pct: float = 0.0
     no_score: bool = False
+    beta: float = 0.0
+    volatility_pct: float = 0.0
 
 
 class ObjectiveResponse(BaseModel):
@@ -86,9 +88,10 @@ class ObjectiveResponse(BaseModel):
 
 
 class FrontierPoint(BaseModel):
-    market_pct: float  # share in the market (S&P 500) this point was optimized for
     volatility_pct: float
     return_pct: float
+    sharpe: Optional[float]
+    weights_pct: dict[str, float]  # holdings under 0.05% are left out
 
 
 class SectorBreakdownRow(BaseModel):
@@ -112,8 +115,9 @@ class OptimizationResponse(BaseModel):
     suggested_sharpe: Optional[float]
     data_points: int
     insufficient_data: bool
-    advanced_enabled: bool
     position_cap_pct: float
+    position_cap_used_pct: Optional[float] = None  # set when the cap had to be loosened
+    position_cap_note: Optional[str] = None
     max_market_share_pct: Optional[float] = None
     model_as_of: Optional[str] = None
     model_stale: bool = False
@@ -121,6 +125,9 @@ class OptimizationResponse(BaseModel):
     suggested_industry_warnings: list[str] = []
     objectives: list[ObjectiveResponse]
     frontier_points: Optional[list[FrontierPoint]]
+    frontier_lower_points: Optional[list[FrontierPoint]] = None
+    highest_sharpe: Optional[FrontierPoint] = None
+    possible_portfolios: Optional[list[list[float]]] = None  # [volatility, return]
     sector_breakdown: Optional[list[SectorBreakdownRow]]
     clip_log: list[ClipLogEntry]
 
@@ -139,8 +146,9 @@ async def get_optimization(lookback_days: int = Query(DEFAULT_LOOKBACK_DAYS, ge=
             suggested_sharpe=data.suggested_sharpe,
             data_points=data.data_points,
             insufficient_data=data.insufficient_data,
-            advanced_enabled=data.advanced_enabled,
             position_cap_pct=data.position_cap_pct,
+            position_cap_used_pct=data.position_cap_used_pct,
+            position_cap_note=data.position_cap_note,
             max_market_share_pct=data.max_market_share_pct,
             model_as_of=data.model_as_of,
             model_stale=data.model_stale,
@@ -156,9 +164,10 @@ async def get_optimization(lookback_days: int = Query(DEFAULT_LOOKBACK_DAYS, ge=
                 )
                 for o in data.objectives
             ],
-            frontier_points=(
-                [FrontierPoint(**p) for p in data.frontier_points] if data.frontier_points is not None else None
-            ),
+            frontier_points=data.frontier_points,
+            frontier_lower_points=data.frontier_lower_points,
+            highest_sharpe=data.highest_sharpe,
+            possible_portfolios=data.possible_portfolios,
             sector_breakdown=(
                 [SectorBreakdownRow(**r) for r in data.sector_breakdown] if data.sector_breakdown is not None else None
             ),

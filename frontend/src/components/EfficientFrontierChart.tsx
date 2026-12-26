@@ -1,282 +1,231 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import {
-  pickFrontierHover,
-  type FrontierHover,
-  type HoverFrontierPoint,
-  type HoverMarker,
-} from './efficientFrontierHover'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import type { FrontierPoint } from '../hooks/useInvestments'
+import { largestHoldings, pickFrontierHover, type FrontierHover, type HoverPoint } from './efficientFrontierHover'
 
-interface FrontierPoint { market_pct: number; volatility_pct: number; return_pct: number }
-export interface ObjectiveMarker {
-  name: string
-  volatility_pct: number
-  return_pct: number
-  sharpe?: number | null
-  color: string
-}
+export const CURRENT_COLOR = '#adb8cb'
+export const OPTIMIZED_COLOR = '#f4907f'
+const FRONTIER_COLOR = '#82a9f2'
 
 interface Props {
-  frontierPoints: FrontierPoint[]
-  markers: ObjectiveMarker[]
+  frontier: FrontierPoint[]
+  /** The lower half of the curve: more risk for less return. */
+  lower: FrontierPoint[]
+  /** Random mixes of the same stocks, as [volatility, return]. */
+  possible: [number, number][]
+  current: FrontierPoint | null
+  optimized: FrontierPoint | null
+  highestSharpe: FrontierPoint | null
+  /** The return on cash, where the capital market line starts. */
+  cashPct: number
+  marketPct: number
+  /** What to call a holding, when that is not its ticker. */
+  names: Record<string, string>
 }
 
-const PLOT_INSET = { left: 44, right: 10, top: 14, bottom: 24 }
-
-const OBJECTIVE_LABELS: Record<string, string> = {
-  max_sharpe: 'Suggested',
-  current: 'Today',
-}
-
-function niceTicksAndDomain([lo, hi]: [number, number]): { domain: [number, number]; ticks: number[] } {
-  const range = hi - lo
-  if (range <= 0) return { domain: [lo, hi], ticks: [lo] }
-  const rawStep = range / 4
-  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)))
-  const residual = rawStep / magnitude
-  const step = (residual >= 5 ? 10 : residual >= 2 ? 5 : residual >= 1 ? 2 : 1) * magnitude
-  const ticks: number[] = []
-  const first = Math.ceil(lo / step) * step
-  for (let t = first; t <= hi + 1e-9; t += step) {
-    ticks.push(Math.round((t + Number.EPSILON) * 1e6) / 1e6)
-  }
-  if (ticks.length === 0) ticks.push(lo, hi)
-  return { domain: [lo, hi], ticks }
-}
-
+const PLOT = { left: 44, right: 14, top: 26, bottom: 40 }
 // At least this many percentage points on each axis, so that a small difference does not look like a large one
 const MIN_AXIS_RANGE = 4
 
-function zoomedDomain(values: number[], padFrac: number): { domain: [number, number]; ticks: number[] } {
-  if (values.length === 0) return { domain: [0, 1], ticks: [0, 1] }
-  const lo = Math.min(...values)
-  const hi = Math.max(...values)
+function axis(values: number[], padLow: number, padHigh: number) {
+  let lo = Math.min(...values)
+  let hi = Math.max(...values)
+  const spare = Math.max(MIN_AXIS_RANGE - (hi - lo), 0) / 2
   const range = Math.max(hi - lo, MIN_AXIS_RANGE)
-  const spare = (range - (hi - lo)) / 2 + range * padFrac
-  return niceTicksAndDomain([lo - spare, hi + spare])
+  lo = Math.max(lo - spare - range * padLow, Math.min(lo, 0))
+  hi += spare + range * padHigh
+  const step = [1, 2, 5, 10, 20, 50].find(s => (hi - lo) / s <= 7) ?? 100
+  const ticks: number[] = []
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t)
+  return { lo, hi, ticks }
 }
 
-function fmtPct1(n: number): string {
-  return `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%`
-}
+const pct1 = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%`
 
-function clientToViewBox(
-  event: ReactPointerEvent<HTMLDivElement>,
-  width: number,
-  height: number,
-): { x: number; y: number } {
-  const rect = event.currentTarget.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return { x: -1, y: -1 }
-  return {
-    x: ((event.clientX - rect.left) / rect.width) * width,
-    y: ((event.clientY - rect.top) / rect.height) * height,
-  }
-}
-
-export default function EfficientFrontierChart({ frontierPoints, markers }: Props) {
+export default function EfficientFrontierChart({
+  frontier, lower, possible, current, optimized, highestSharpe, cashPct, marketPct, names,
+}: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  const { left, right, top, bottom } = PLOT_INSET
-  const width = Math.max(size.width, 1)
-  const height = Math.max(size.height, 1)
-  const plotW = Math.max(width - left - right, 1)
-  const plotH = Math.max(height - top - bottom, 1)
-  const [hover, setHover] = useState<FrontierHover | null>(null)
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     const el = wrapRef.current
     if (!el) return
-    const apply = () => {
-      const rect = el.getBoundingClientRect()
-      setSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
-    }
+    const apply = () => setSize({ width: Math.round(el.clientWidth), height: Math.round(el.clientHeight) })
     apply()
-    const ro = new ResizeObserver(apply)
-    ro.observe(el)
-    return () => ro.disconnect()
+    const observer = new ResizeObserver(apply)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
-  const { domain: xDomain, ticks: xTicks } = useMemo(
-    () => zoomedDomain([...frontierPoints, ...markers].map(p => p.volatility_pct), 0.06),
-    [frontierPoints, markers],
-  )
-  const { domain: yDomain, ticks: yTicks } = useMemo(
-    () => zoomedDomain([...frontierPoints, ...markers].map(p => p.return_pct), 0.08),
-    [frontierPoints, markers],
-  )
+  const drawn = useMemo(() => {
+    // The random mixes and the capital market line do not stretch the axes; what falls outside is cut off
+    const points = [...frontier, ...lower, ...[current, optimized, highestSharpe].filter((p): p is FrontierPoint => p !== null)]
+    if (width <= 0 || height <= 0 || points.length === 0) return null
+    const h = axis(points.map(p => p.volatility_pct), 0.14, 0.06)
+    const v = axis(points.map(p => p.return_pct), 0.12, 0.12)
+    const right = width - PLOT.right
+    const bottom = height - PLOT.bottom
+    const x = (vol: number) => PLOT.left + ((vol - h.lo) / (h.hi - h.lo)) * (right - PLOT.left)
+    const y = (ret: number) => bottom - ((ret - v.lo) / (v.hi - v.lo)) * (bottom - PLOT.top)
+    const place = (p: FrontierPoint, label: string, color: string): HoverPoint =>
+      ({ ...p, label, color, x: x(p.volatility_pct), y: y(p.return_pct) })
+    const line = (ps: FrontierPoint[]) =>
+      ps.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.volatility_pct).toFixed(1)} ${y(p.return_pct).toFixed(1)}`).join('')
 
-  const xSpan = Math.max(xDomain[1] - xDomain[0], 1e-6)
-  const ySpan = Math.max(yDomain[1] - yDomain[0], 1e-6)
-  const x = (vol: number) => left + ((vol - xDomain[0]) / xSpan) * plotW
-  const y = (ret: number) => top + (1 - (ret - yDomain[0]) / ySpan) * plotH
+    const markers: HoverPoint[] = []
+    if (highestSharpe) {
+      const m = place(highestSharpe, 'Highest Sharpe', '#ffffff')
+      markers.push({
+        ...m,
+        name: 'highest_sharpe',
+        text: `The most expected return for its risk with ${marketPct}% in the S&P 500, ignoring your limits.`,
+        labelBox: { left: m.x - 104, right: m.x, top: m.y - 18, bottom: m.y + 2 },
+      })
+    }
+    if (current) markers.push({ ...place(current, 'Current', CURRENT_COLOR), name: 'current' })
+    if (optimized) markers.push({ ...place(optimized, marketPct === 100 ? 'Optimized: all S&P 500' : 'Optimized', OPTIMIZED_COLOR), name: 'optimized' })
+    return {
+      plot: { left: PLOT.left, right, top: PLOT.top, bottom },
+      xTicks: h.ticks.map(t => ({ t, at: x(t) })),
+      yTicks: v.ticks.map(t => ({ t, at: y(t) })),
+      upper: line(frontier),
+      lower: line(lower),
+      cloud: possible.map(([vol, ret]) => `M${x(vol).toFixed(1)} ${y(ret).toFixed(1)}h0`).join(''),
+      capitalMarketLine: highestSharpe?.sharpe != null
+        ? { x1: x(0), y1: y(cashPct), x2: x(h.hi), y2: y(cashPct + h.hi * ((highestSharpe.return_pct - cashPct) / highestSharpe.volatility_pct)) }
+        : null,
+      markers,
+      curve: frontier.map(p => place(p, 'On the frontier', FRONTIER_COLOR)),
+    }
+  }, [frontier, lower, possible, current, optimized, highestSharpe, cashPct, marketPct, width, height])
 
-  const plot = useMemo(
-    () => ({ left, top, right: width - right, bottom: height - bottom }),
-    [left, top, right, width, height, bottom],
-  )
+  const hover = drawn && pointer ? pickFrontierHover(pointer, drawn.plot, drawn.markers, drawn.curve) : null
 
-  const projectedMarkers: HoverMarker[] = useMemo(() => {
-    const toX = (vol: number) => left + ((vol - xDomain[0]) / xSpan) * plotW
-    const toY = (ret: number) => top + (1 - (ret - yDomain[0]) / ySpan) * plotH
-    return markers.map(m => ({
-      name: m.name,
-      label: OBJECTIVE_LABELS[m.name] ?? m.name,
-      color: m.color,
-      x: toX(m.volatility_pct),
-      y: toY(m.return_pct),
-      volatility_pct: m.volatility_pct,
-      return_pct: m.return_pct,
-      sharpe: m.sharpe ?? null,
-    }))
-  }, [markers, left, top, xDomain, yDomain, xSpan, ySpan, plotW, plotH])
-
-  const projectedFrontier: HoverFrontierPoint[] = useMemo(() => {
-    const toX = (vol: number) => left + ((vol - xDomain[0]) / xSpan) * plotW
-    const toY = (ret: number) => top + (1 - (ret - yDomain[0]) / ySpan) * plotH
-    return frontierPoints.map(p => ({
-      x: toX(p.volatility_pct),
-      y: toY(p.return_pct),
-      volatility_pct: p.volatility_pct,
-      return_pct: p.return_pct,
-      label: `${Math.round(p.market_pct)}% in the market`,
-    }))
-  }, [frontierPoints, left, top, xDomain, yDomain, xSpan, ySpan, plotW, plotH])
-
-  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    const pointer = clientToViewBox(event, width, height)
-    setHover(pickFrontierHover(pointer, plot, projectedMarkers, projectedFrontier))
-  }, [width, height, plot, projectedMarkers, projectedFrontier])
-
-  const handlePointerLeave = useCallback(() => setHover(null), [])
-
-  const line = frontierPoints
-    .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.volatility_pct).toFixed(1)} ${y(p.return_pct).toFixed(1)}`)
-    .join(' ')
-  const hoverXPct = hover ? (hover.x / width) * 100 : 0
-  const hoverYPct = hover ? (hover.y / height) * 100 : 0
-  const tooltipTransform = hover
-    ? `translate(${hover.x > width * 0.62 ? 'calc(-100% - 14px)' : '14px'}, ${
-        hover.y < 80 ? '14px' : hover.y > height - 80 ? 'calc(-100% - 14px)' : '-50%'
-      })`
-    : undefined
+  const handlePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    setPointer({ x: event.clientX - box.left, y: event.clientY - box.top })
+  }
 
   return (
     <div
       ref={wrapRef}
       className="relative h-full w-full min-h-0 cursor-crosshair"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
+      onPointerMove={handlePointer}
+      onPointerDown={handlePointer}
+      onPointerLeave={() => setPointer(null)}
     >
-      <div
-        className="absolute left-[12%] top-[28%] w-[180px] h-[140px] pointer-events-none rounded-full"
-        style={{ filter: 'blur(40px)', background: 'radial-gradient(circle, rgba(130,169,242,0.22), transparent 70%)' }}
-      />
-      <div
-        className="absolute right-[8%] top-[6%] w-[120px] h-[100px] pointer-events-none rounded-full"
-        style={{ filter: 'blur(36px)', background: 'radial-gradient(circle, rgba(244,145,127,0.12), transparent 70%)' }}
-      />
-      {size.width > 0 && size.height > 0 && (
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        style={{ overflow: 'visible' }}
-        aria-hidden="true"
-      >
-
-        {yTicks.map(tick => (
-          <g key={`y${tick}`}>
-            <line x1={left} y1={y(tick)} x2={width - right} y2={y(tick)} stroke="rgba(255,255,255,0.06)" />
-            <text x={left - 10} y={y(tick) + 4} textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.36)">
-              {Math.round(tick)}%
-            </text>
-          </g>
-        ))}
-        {xTicks.map(tick => (
-          <text key={`x${tick}`} x={x(tick)} y={height - 14} textAnchor="middle" fontSize="10" fill="rgba(255,255,255,0.36)">
-            {Math.round(tick)}%
-          </text>
-        ))}
-        <text x={left - 8} y={Math.max(10, top - 2)} textAnchor="end" fontSize="9" fill="rgba(255,255,255,0.3)" letterSpacing="0.12em">RETURN</text>
-        <text x={(left + width - right) / 2} y={height - 3} textAnchor="middle" fontSize="9" fill="rgba(255,255,255,0.3)" letterSpacing="0.12em">VOLATILITY</text>
-
-        {line && (
-          <path d={line} fill="none" stroke="#82a9f2" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="ledger-draw-short" />
-        )}
-
-        {markers.map(marker => {
-          const active = hover?.kind === 'marker' && hover.name === marker.name
-          return (
-            <g key={marker.name}>
-              <circle cx={x(marker.volatility_pct)} cy={y(marker.return_pct)} r="13" fill={marker.color} opacity="0.28" style={{ filter: 'blur(3px)' }} />
-              <circle
-                cx={x(marker.volatility_pct)}
-                cy={y(marker.return_pct)}
-                r={active ? 7 : 5.5}
-                fill={marker.color}
-                stroke="rgba(255,255,255,0.7)"
-                strokeWidth={active ? 2 : 1.5}
-              />
-            </g>
-          )
-        })}
-      </svg>
-      )}
-
-      {hover && (
-        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          <div
-            className="absolute top-0 bottom-0 w-px"
-            style={{
-              left: `${hoverXPct}%`,
-              background: `linear-gradient(180deg, transparent 0%, ${hover.color}99 10%, ${hover.color} 50%, ${hover.color}99 90%, transparent 100%)`,
-              boxShadow: `0 0 12px ${hover.color}66`,
-            }}
-          />
-          {hover.kind === 'frontier' && (
-            <div
-              className="absolute h-[9px] w-[9px] rounded-full"
-              style={{
-                left: `${hoverXPct}%`,
-                top: `${hoverYPct}%`,
-                transform: 'translate(-50%, -50%)',
-                background: hover.color,
-                boxShadow: `0 0 0 2px rgba(8,11,15,0.92), 0 0 0 3.5px ${hover.color}, 0 0 16px ${hover.color}cc`,
-              }}
-            />
-          )}
-        </div>
-      )}
-
-      {hover && (
-        <div
-          role="status"
-          className="absolute z-10 pointer-events-none w-[168px] px-3 py-2.5 rounded-[12px] border border-white/14"
-          style={{
-            left: `${hoverXPct}%`,
-            top: `${hoverYPct}%`,
-            transform: tooltipTransform,
-            background: 'rgba(12, 16, 22, 0.94)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.10), 0 18px 40px -24px rgba(0,0,0,0.9)',
-          }}
+      {drawn && (
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          role="img"
+          aria-label={`Efficient frontier with ${marketPct}% in the S&P 500. The numbers for both portfolios are in the Allocation table.`}
         >
-          <div className="flex items-center gap-[7px] mb-1.5">
-            <span className="w-[8px] h-[8px] rounded-full shrink-0" style={{ background: hover.color }} />
-            <div className="text-[11px] font-semibold text-white/80 truncate">{hover.label}</div>
-          </div>
-          <HoverRow label="Return" value={fmtPct1(hover.return_pct)} />
-          <HoverRow label="Volatility" value={fmtPct1(hover.volatility_pct)} />
-          {hover.sharpe != null && (
-            <HoverRow label="Sharpe" value={hover.sharpe.toFixed(2)} />
-          )}
-        </div>
+          <defs>
+            <clipPath id="frontier-plot">
+              <rect x={PLOT.left} y={PLOT.top} width={drawn.plot.right - PLOT.left} height={drawn.plot.bottom - PLOT.top} />
+            </clipPath>
+          </defs>
+          {drawn.yTicks.map(({ t, at }) => (
+            <g key={t}>
+              <line x1={PLOT.left} x2={drawn.plot.right} y1={at} y2={at} stroke="rgba(255,255,255,0.06)" />
+              <text x={PLOT.left - 10} y={at + 4} textAnchor="end" fontSize="11" fill="rgba(255,255,255,0.5)">{t}%</text>
+            </g>
+          ))}
+          {drawn.xTicks.map(({ t, at }) => (
+            <text key={t} x={at} y={drawn.plot.bottom + 18} textAnchor="middle" fontSize="11" fill="rgba(255,255,255,0.5)">{t}%</text>
+          ))}
+          <text x={PLOT.left} y={PLOT.top - 12} fontSize="11" fill="rgba(255,255,255,0.5)">Expected return a year</text>
+          <text x={(PLOT.left + drawn.plot.right) / 2} y={height - 4} textAnchor="middle" fontSize="11" fill="rgba(255,255,255,0.5)">
+            Volatility a year
+          </text>
+
+          <g clipPath="url(#frontier-plot)">
+            <path d={drawn.cloud} stroke="#fff" strokeOpacity="0.2" strokeWidth="3" strokeLinecap="round" />
+            {drawn.capitalMarketLine && (
+              <line {...drawn.capitalMarketLine} stroke="#fff" strokeOpacity="0.3" strokeWidth="1.25" strokeDasharray="4 5" />
+            )}
+            <path d={drawn.lower} fill="none" stroke={FRONTIER_COLOR} strokeOpacity="0.4" strokeWidth="2" />
+            <path d={drawn.upper} fill="none" stroke={FRONTIER_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+
+          {drawn.markers.map(m => {
+            const best = m.name === 'highest_sharpe'
+            const nearRight = m.x > drawn.plot.right - 80
+            return (
+              <g key={m.name}>
+                <circle
+                  cx={m.x} cy={m.y} r={best ? 4.5 : 6}
+                  fill={best ? '#14171e' : m.color}
+                  stroke={best ? '#fff' : 'rgba(255,255,255,0.75)'}
+                  strokeWidth={best ? 1.75 : 1.5}
+                />
+                <text
+                  x={best || nearRight ? m.x - 12 : m.name === 'optimized' ? m.x + 3 : m.x + 12}
+                  y={best ? m.y - 5 : m.name === 'optimized' ? m.y + 24 : m.y + 13}
+                  textAnchor={best || nearRight ? 'end' : 'start'}
+                  fontSize="11.5" fontWeight="600"
+                  fill={best ? 'rgba(255,255,255,0.7)' : m.color}
+                  stroke="#10131a" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke"
+                >
+                  {m.label}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
       )}
+      {drawn && hover && <HoverBox hover={hover} width={width} height={height} plot={drawn.plot} names={names} />}
+    </div>
+  )
+}
+
+function HoverBox({ hover, width, height, plot, names }: {
+  names: Record<string, string>; hover: FrontierHover; width: number; height: number; plot: { top: number; bottom: number }
+}) {
+  return (
+    <div className="pointer-events-none">
+      <div
+        className="absolute w-px opacity-55"
+        style={{ left: hover.x, top: plot.top, height: plot.bottom - plot.top, background: hover.color }}
+      />
+      <div
+        className="absolute h-[9px] w-[9px] rounded-full -translate-x-1/2 -translate-y-1/2"
+        style={{
+          left: hover.x, top: hover.y, background: hover.color,
+          boxShadow: `0 0 0 2px rgba(8,11,15,0.92), 0 0 0 3.5px ${hover.color}`,
+        }}
+      />
+      <div
+        role="status"
+        className="absolute z-10 w-[184px] px-3 py-2.5 rounded-[12px] border border-white/[0.14]"
+        style={{
+          left: hover.x > width * 0.6 ? hover.x - 200 : hover.x + 16,
+          top: Math.max(4, Math.min(hover.y - 60, height - (hover.text ? 290 : 222))),
+          background: 'rgb(12,16,22)',
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.10), 0 18px 40px -24px rgba(0,0,0,0.9)',
+        }}
+      >
+        <div className="flex items-center gap-[7px] mb-1.5">
+          <span className="w-[8px] h-[8px] rounded-full shrink-0" style={{ background: hover.color }} />
+          <span className="text-[11.5px] font-semibold text-white/80">{hover.label}</span>
+        </div>
+        {hover.text && <p className="text-[11.5px] text-ledger-text-secondary leading-snug mb-2">{hover.text}</p>}
+        <HoverRow label="Expected return" value={pct1(hover.return_pct)} />
+        <HoverRow label="Volatility" value={pct1(hover.volatility_pct)} />
+        {hover.sharpe != null && <HoverRow label="Sharpe" value={hover.sharpe.toFixed(2)} />}
+        <div className="my-1.5 border-t border-ledger-border-subtle" />
+        {largestHoldings(hover.weights_pct).map(h => <HoverRow key={h.name} label={names[h.name] ?? h.name} value={pct1(h.pct)} />)}
+      </div>
     </div>
   )
 }
 
 function HoverRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-[2px]">
-      <span className="text-[10px] text-white/40">{label}</span>
+    <div className="flex items-baseline justify-between gap-3 py-[1.5px]">
+      <span className="text-[11px] text-ledger-text-muted truncate">{label}</span>
       <span className="text-[12px] font-semibold tabular-nums">{value}</span>
     </div>
   )

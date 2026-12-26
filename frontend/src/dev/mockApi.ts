@@ -193,7 +193,7 @@ const OPTIMIZER_TICKERS = ([
   suggested_weight_pct: suggested,
   current_dollar: today * 1955,
   suggested_dollar: suggested * 1955,
-  label: ticker === 'VOO' ? 'Market (S&P 500)' : null,
+  label: ticker === 'VOO' ? 'S&P 500' : null,
   holds: ticker === 'VOO' ? ['SPY', 'VOO'] : [],
   current_risk_share_pct: risk,
   suggested_risk_share_pct: newRisk,
@@ -201,7 +201,23 @@ const OPTIMIZER_TICKERS = ([
   beta_pct: beta,
   tilt_pct: tilt,
   no_score: noScore,
+  beta: Math.round((beta / 7.2) * 100) / 100,
+  volatility_pct: { VOO: 15.8, AAPL: 27, NVDA: 52, KO: 17, BND: 6 }[ticker],
 }))
+
+/** Points on a made-up curve. */
+function demoCurve(upper: boolean) {
+  return Array.from({ length: 25 }, (_, i) => {
+    const a = i / 24
+    const volatility_pct = Math.round((11.5 + 14 * a ** 1.6) * 100) / 100
+    const return_pct = Math.round((9.6 + (upper ? 4.6 : -1.2) * a ** 0.8) * 100) / 100
+    return {
+      volatility_pct, return_pct,
+      sharpe: Math.round(((return_pct - 4.4) / volatility_pct) * 100) / 100,
+      weights_pct: { VOO: 50, BND: 10, NVDA: Math.round(40 * a), KO: 40 - Math.round(40 * a) },
+    }
+  })
+}
 
 /** Shaped like OptimizationResponse; the real numbers come from backend/app/services/optimization_service.py. */
 function optimizerSuggestion() {
@@ -215,8 +231,9 @@ function optimizerSuggestion() {
     suggested_sharpe: 0.47,
     data_points: 752,
     insufficient_data: false,
-    advanced_enabled: false,
     position_cap_pct: 10,
+    position_cap_used_pct: null,
+    position_cap_note: null,
     max_market_share_pct: 90,
     model_as_of: isoDaysAgo(20),
     model_stale: false,
@@ -225,11 +242,13 @@ function optimizerSuggestion() {
     objectives: [
       { name: 'max_sharpe', tickers: OPTIMIZER_TICKERS, expected_return_pct: 10.9, volatility_pct: 13.8, sharpe: 0.47 },
     ],
-    frontier_points: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map(share => ({
-      market_pct: share,
-      volatility_pct: Math.round((13 + ((share - 60) / 30) ** 2) * 100) / 100,
-      return_pct: Math.round((9.5 + share * 0.028) * 100) / 100,
-    })),
+    frontier_points: demoCurve(true),
+    frontier_lower_points: demoCurve(false).slice(0, 12),
+    highest_sharpe: demoCurve(true).reduce((best, p) => (p.sharpe > best.sharpe ? p : best)),
+    possible_portfolios: Array.from({ length: 500 }, (_, i) => {
+      const a = ((i * 37) % 500) / 500
+      return [12 + 13 * a ** 1.6 + ((i * 7) % 10) / 6, 9 + 4 * a - ((i * 13) % 17) / 12]
+    }),
     sector_breakdown: [
       { sector: 'technology', weight_pct: 39, floor_pct: 0, cap_pct: 100 },
       { sector: 'consumerdefensive', weight_pct: 20, floor_pct: 0, cap_pct: 100 },
@@ -549,7 +568,7 @@ function routes(url: URL): unknown | undefined {
       return optimizerSuggestion()
 
     case '/api/investments/optimization-settings':
-      return { advanced_enabled: false, position_cap_pct: 10, concentration_strength: 0.5, market_share_pct: null }
+      return { position_cap_pct: 10, concentration_strength: 0.5, market_share_pct: null }
 
     case '/api/investments/sector-constraints':
       return []

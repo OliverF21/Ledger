@@ -88,7 +88,7 @@ def test_spy_and_voo_are_one_position(new_db):
     assert weights(first) == weights(second)
     assert first.current_volatility_pct == second.current_volatility_pct
     market = next(w for w in first.tickers if w.ticker == "VOO")
-    assert market.label == "Market (S&P 500)" and market.holds == ["SPY", "VOO"]
+    assert market.label == "S&P 500" and market.holds == ["SPY", "VOO"]
 
 
 def test_crypto_changes_nothing_even_a_coin_named_like_a_stock(new_db):
@@ -192,11 +192,6 @@ def test_nothing_to_optimize(new_db, holdings):
     assert run(db).insufficient_data
 
 
-def test_disabled_toggle_computes_nothing(new_db):
-    data = run(new_db())
-    assert data.advanced_enabled is False and data.tickers == [] and data.objectives == []
-
-
 def test_market_ends_at_the_share_set_and_funds_do_not_move(new_db):
     db = new_db()
     seed(db, {**BOOK, "QQQ": 1000}, market_share_pct=30)
@@ -237,9 +232,33 @@ def test_industry_warnings_and_model_age(new_db, monkeypatch):
     assert run(db).model_stale
 
 
-def test_the_curve_runs_from_no_market_to_as_much_as_fits(new_db):
+def test_the_curve_keeps_the_market_share_and_the_funds(new_db):
     db = new_db()
-    seed(db, {**BOOK, "QQQ": 1000})
+    seed(db, {**BOOK, "QQQ": 1000}, market_share_pct=30)
     data = run(db)
-    shares = [p["market_pct"] for p in data.frontier_points]
-    assert shares == sorted(shares) and shares[0] < 50 and shares[-1] == pytest.approx(data.max_market_share_pct, abs=0.01)
+    qqq = weights(data)["QQQ"]
+    for p in [*data.frontier_points, *data.frontier_lower_points, data.highest_sharpe]:
+        assert p["weights_pct"]["VOO"] == 30 and p["weights_pct"]["QQQ"] == pytest.approx(qqq, abs=0.06)
+        assert sum(p["weights_pct"].values()) == pytest.approx(100, abs=0.5)
+    assert data.highest_sharpe["sharpe"] >= max(data.suggested_sharpe, *(p["sharpe"] for p in data.frontier_points)) - 0.01
+    assert len(data.possible_portfolios) == 1500
+    calmest = min(v for v, _ in data.possible_portfolios)
+    assert calmest >= data.frontier_points[0]["volatility_pct"] - 0.01
+
+
+def test_no_curve_when_everything_is_in_the_market(new_db):
+    db = new_db()
+    seed(db, BOOK, market_share_pct=100)
+    data = run(db)
+    assert data.frontier_points is None and data.highest_sharpe is None and weights(data)["VOO"] == 100
+
+
+def test_a_loosened_cap_says_what_was_used(new_db):
+    db = new_db()
+    seed(db, {"VOO": 6000, "KO": 2000, "XOM": 2000})
+    data = run(db)
+    assert data.position_cap_pct == 10 and 20 < data.position_cap_used_pct < 21
+    assert f"{data.position_cap_used_pct}% was used" in data.position_cap_note and data.position_cap_note in notes(data)
+    db.query(User).one().optimization_position_cap_pct = 40
+    db.commit()
+    assert run(db).position_cap_used_pct is None and run(db).position_cap_note is None

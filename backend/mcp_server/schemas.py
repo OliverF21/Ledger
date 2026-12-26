@@ -221,7 +221,6 @@ class ObjectiveResult(BaseModel):
 
 
 class PortfolioOptimizationResult(BaseModel):
-    advanced_enabled: bool
     position_cap_pct: float
     objectives: list[ObjectiveResult]  # at most one, max_sharpe
     holdings: list[dict]  # today's portfolio, also when there is no suggestion
@@ -233,7 +232,7 @@ class PortfolioOptimizationResult(BaseModel):
     model_stale: bool
     industry_warnings: list[str]
     suggested_industry_warnings: list[str]
-    frontier_points: list[dict] | None
+    highest_sharpe: dict | None  # the best mix at the same S&P 500 share when the user's limits are ignored
     sector_breakdown: list[dict] | None
     clip_log: list[dict]
     data_points: int

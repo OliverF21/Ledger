@@ -50,7 +50,6 @@ def seed(db, holdings, *, types=None, days=None, shift=0.0, sector_weights=None,
     """holdings: {ticker: dollars}. days: {ticker: priced days} for short histories. shift: added to every daily return.
     settings: User.optimization_* values."""
     user = db.query(User).filter_by(id=1).one()
-    user.optimization_advanced_enabled = True
     for name, value in settings.items():
         setattr(user, f"optimization_{name}", value)
     item = Item(user_id=1, item_id="made-up", access_token_encrypted="x")

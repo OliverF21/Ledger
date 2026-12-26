@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MARKER_SNAP_PX, pickFrontierHover } from './efficientFrontierHover'
+import { MARKER_SNAP_PX, largestHoldings, pickFrontierHover } from './efficientFrontierHover'
 
 const PLOT = { left: 56, top: 20, right: 740, bottom: 378 }
 
@@ -12,6 +12,7 @@ const current = {
   volatility_pct: 17.7,
   return_pct: 27.4,
   sharpe: 1.26,
+  weights_pct: {},
 }
 
 const maxSharpe = {
@@ -23,12 +24,13 @@ const maxSharpe = {
   volatility_pct: 36.0,
   return_pct: 60.9,
   sharpe: 1.55,
+  weights_pct: {},
 }
 
 const frontier = [
-  { x: 199, y: 360, volatility_pct: 17.5, return_pct: 10.0, label: '100% in the market' },
-  { x: 250, y: 110, volatility_pct: 22.0, return_pct: 40.0, label: '50% in the market' },
-  { x: 401, y: 81, volatility_pct: 36.1, return_pct: 60.8, label: '0% in the market' },
+  { x: 199, y: 360, volatility_pct: 17.5, return_pct: 10.0, label: 'On the frontier', color: '#82a9f2', sharpe: 0.5, weights_pct: {} },
+  { x: 250, y: 110, volatility_pct: 22.0, return_pct: 40.0, label: 'On the frontier', color: '#82a9f2', sharpe: 0.5, weights_pct: {} },
+  { x: 401, y: 81, volatility_pct: 36.1, return_pct: 60.8, label: 'On the frontier', color: '#82a9f2', sharpe: 0.5, weights_pct: {} },
 ]
 
 describe('pickFrontierHover', () => {
@@ -69,12 +71,31 @@ describe('pickFrontierHover', () => {
 
     const hover = pickFrontierHover(pointer, PLOT, [current, maxSharpe], frontier)
     expect(hover?.kind).toBe('frontier')
-    expect(hover?.label).toBe('50% in the market')
+    expect(hover?.label).toBe('On the frontier')
     expect(hover?.volatility_pct).toBe(22.0)
     expect(hover?.return_pct).toBe(40.0)
   })
 
   it('returns null in empty space when there is no frontier to read', () => {
     expect(pickFrontierHover({ x: 500, y: 200 }, PLOT, [current], [])).toBeNull()
+  })
+
+  it('counts the label of a marker as the marker', () => {
+    const labelled = { ...maxSharpe, labelBox: { left: 290, right: 400, top: 60, bottom: 82 } }
+    expect(pickFrontierHover({ x: 300, y: 70 }, PLOT, [current, labelled], frontier)?.name).toBe('max_sharpe')
+    expect(pickFrontierHover({ x: 300, y: 70 }, PLOT, [current, maxSharpe], frontier)?.kind).toBe('frontier')
+  })
+})
+
+describe('largestHoldings', () => {
+  it('shows the three largest and adds up the rest', () => {
+    const rows = largestHoldings({ KO: 5, VOO: 60, NVDA: 15, XOM: 8, JPM: 12, GONE: 0 })
+    expect(rows).toEqual([
+      { name: 'VOO', pct: 60 }, { name: 'NVDA', pct: 15 }, { name: 'JPM', pct: 12 }, { name: '2 others', pct: 13 },
+    ])
+  })
+
+  it('names a fourth holding instead of writing "1 others"', () => {
+    expect(largestHoldings({ A: 40, B: 30, C: 20, D: 10 }).map(r => r.name)).toEqual(['A', 'B', 'C', 'D'])
   })
 })

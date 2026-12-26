@@ -729,13 +729,12 @@ def portfolio_optimization() -> PortfolioOptimizationResult:
     out. Expected return = cash + beta x the market's long-run premium + a small
     factor tilt, never past returns. Reweighting mostly lowers risk and does not
     promise higher returns; do not claim more. Always pass on clip_log and the
-    industry warnings. frontier_points is the same optimization at other market
-    shares. Empty objectives with advanced_enabled=True means no suggestion.
+    industry warnings. highest_sharpe is the best mix at the same S&P 500 share
+    when the user's limits are ignored. Empty objectives means no suggestion.
     Read-only."""
     with ledger_session() as db:
         data = build_optimization_suggestion(db)
         return PortfolioOptimizationResult(
-            advanced_enabled=data.advanced_enabled,
             position_cap_pct=data.position_cap_pct,
             objectives=[
                 ObjectiveResult(
@@ -753,7 +752,7 @@ def portfolio_optimization() -> PortfolioOptimizationResult:
             model_stale=data.model_stale,
             industry_warnings=data.industry_warnings,
             suggested_industry_warnings=data.suggested_industry_warnings,
-            frontier_points=data.frontier_points,
+            highest_sharpe=data.highest_sharpe,
             sector_breakdown=data.sector_breakdown,
             clip_log=data.clip_log,
             data_points=data.data_points,

@@ -49,7 +49,7 @@ def run(holdings, closes):
     engine = create_engine(f"sqlite:///{tempfile.mkdtemp()}/made_up.db")
     Base.metadata.create_all(engine)
     db = sessionmaker(bind=engine)()
-    db.add(User(id=1, username="default_user", optimization_advanced_enabled=True))
+    db.add(User(id=1, username="default_user"))
     db.add(Item(id=1, user_id=1, item_id="made-up", access_token_encrypted="x"))
     db.add(Account(id=1, item_id=1, plaid_account_id="made-up", name="Made up", type="investment",
                    current_balance=Decimal(sum(holdings.values()))))

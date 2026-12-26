@@ -69,7 +69,7 @@ def test_portfolio_optimization_tool_returns_structured_result(db_session, patch
 
     result = mcp_server_module.portfolio_optimization()
 
-    assert result.advanced_enabled is True and result.insufficient_data is False
+    assert result.insufficient_data is False
     assert [o.name for o in result.objectives] == ["max_sharpe"]
     assert {t["ticker"] for t in result.objectives[0].tickers} == set(BOOK)
     assert result.data_points == DAYS and result.position_cap_pct == 10
@@ -77,35 +77,15 @@ def test_portfolio_optimization_tool_returns_structured_result(db_session, patch
 
 
 def test_portfolio_optimization_tool_reports_insufficient_data_with_no_holdings(db_session, patch_ledger_session):
-    """No investment holdings at all, advanced mode on -- the tool must
+    """No investment holdings at all -- the tool must
     still return a valid PortfolioOptimizationResult (empty objectives),
     not raise."""
-    db_session.query(User).filter_by(id=1).one().optimization_advanced_enabled = True
-    db_session.commit()
-
     result = mcp_server_module.portfolio_optimization()
 
-    assert result.advanced_enabled is True
     assert result.insufficient_data is True
     assert result.objectives == []
-    assert result.frontier_points is None
+    assert result.highest_sharpe is None
     assert result.sector_breakdown is None
-
-
-def test_portfolio_optimization_tool_disabled_toggle_returns_empty_result(db_session, patch_ledger_session):
-    """optimization_advanced_enabled defaults to False -- there is no
-    separate weaker engine underneath it, so off means no optimizer output
-    at all, distinct from insufficient_data (which means the engine ran and
-    didn't have enough data)."""
-    seed(db_session, BOOK)
-    db_session.query(User).one().optimization_advanced_enabled = False
-    db_session.commit()
-
-    result = mcp_server_module.portfolio_optimization()
-
-    assert result.advanced_enabled is False
-    assert result.insufficient_data is False
-    assert result.objectives == []
 
 
 def test_tool_shows_the_same_numbers_as_the_service(db_session, patch_ledger_session):
@@ -115,5 +95,5 @@ def test_tool_shows_the_same_numbers_as_the_service(db_session, patch_ledger_ses
 
     assert tool.holdings == [vars(t) for t in data.tickers]
     assert (tool.current_sharpe, tool.objectives[0].sharpe) == (data.current_sharpe, data.suggested_sharpe)
-    assert tool.frontier_points == data.frontier_points
+    assert tool.highest_sharpe == data.highest_sharpe
     assert (tool.model_as_of, tool.industry_warnings) == (data.model_as_of, data.industry_warnings)

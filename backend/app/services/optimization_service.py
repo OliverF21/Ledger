@@ -9,12 +9,11 @@ prices and settings, and turns the engine's answer into what the page, the API a
     crypto          = left out before anything is computed
 
 Beta, tilt and the premium come from the model file (model_file_service.py). The risk matrix is measured on the last three
-years of daily prices.
-
-User.optimization_advanced_enabled gates whether this runs at all.
+years of daily prices. The efficient frontier behind the suggestion is in frontier_service.py.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -25,13 +24,14 @@ from app.models import SectorConstraint, TickerClassification, TickerConstraint,
 from app.risk_free_rate import get_cached_risk_free_rate
 from app.services import model_file_service
 from app.services import portfolio_engine as engine
+from app.services.frontier_service import frontier
 from app.services.investment_service import _investment_accounts
 from app.services.price_matrix_service import current_dollar_values, held_tickers, price_matrix, price_returns
 from app.services.sector_constraint_service import build_sector_exposure_matrix
 
 DEFAULT_LOOKBACK_DAYS = 1095
 MIN_PRICED_DAYS = 120  # below this a holding's swings cannot be measured
-MARKET_LABEL = "Market (S&P 500)"
+MARKET_LABEL = "S&P 500"
 # A column added to an existing database reads NULL, not its declared default (database._ensure_columns)
 DEFAULT_POSITION_CAP_PCT = 10.0
 DEFAULT_CONCENTRATION_STRENGTH = 0.5
@@ -56,6 +56,8 @@ class TickerWeight:
     beta_pct: float = 0.0
     tilt_pct: float = 0.0
     no_score: bool = False  # the model has no factor score for it, so its tilt is 0
+    beta: float = 0.0
+    volatility_pct: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -78,21 +80,27 @@ class OptimizationData:
     suggested_sharpe: float | None = None
     data_points: int = 0
     insufficient_data: bool = False
-    advanced_enabled: bool = True
     position_cap_pct: float = 0.0
+    position_cap_used_pct: float | None = None  # higher than the cap when the cap leaves too little room
+    position_cap_note: str | None = None  # why; also in clip_log
     max_market_share_pct: float | None = None  # 100 minus the holdings that stay fixed
     model_as_of: str | None = None
     model_stale: bool = False
     industry_warnings: list[str] = field(default_factory=list)  # today's portfolio
     suggested_industry_warnings: list[str] = field(default_factory=list)
     objectives: list[ObjectiveResult] = field(default_factory=list)
+    # The efficient frontier at the S&P 500 share that was set, without the user's limits. Points hold volatility_pct,
+    # return_pct, sharpe and weights_pct
     frontier_points: list[dict] | None = None
+    frontier_lower_points: list[dict] | None = None  # its lower half: more risk for less return
+    highest_sharpe: dict | None = None
+    possible_portfolios: list[list[float]] | None = None  # random mixes, as [volatility, return]
     sector_breakdown: list[dict] | None = None
     clip_log: list[dict] = field(default_factory=list)
 
 
 def _empty_result(reason: str, data_points: int = 0, notes: list[str] = ()) -> OptimizationData:
-    """The optimizer is on but cannot say anything. The reason is shown to the user."""
+    """The optimizer cannot say anything. The reason is shown to the user."""
     return OptimizationData(data_points=data_points, insufficient_data=True,
                             clip_log=[{"reason": r} for r in [reason, *notes]])
 
@@ -172,7 +180,7 @@ def _ticker_limits(db: Session, p: _Portfolio, movable: np.ndarray, notes: list[
             continue
         i = p.keys.index(key)
         if not movable[i]:
-            why = "you set the market share yourself" if key == "VOO" else "it stays as it is"
+            why = "you set the S&P 500 share yourself" if key == "VOO" else "it stays as it is"
             notes.append(f"The limit on {c.ticker} does nothing: {why}.")
             continue
         ceiling[i] = float(c.cap_pct) / 100
@@ -223,9 +231,6 @@ def _industry_warnings(w: np.ndarray, keys: list[str], model: dict, cov: np.ndar
 
 def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_LOOKBACK_DAYS) -> OptimizationData:
     user = db.query(User).filter_by(id=1).one()
-    if not user.optimization_advanced_enabled:
-        return OptimizationData(advanced_enabled=False)
-
     model = model_file_service.load()
     if model is None:
         return _empty_result("The model file is missing or unreadable. Reinstalling the app restores it.")
@@ -268,6 +273,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
     except ValueError as e:
         new, solved, engine_notes = held, False, [str(e)]
     notes += engine_notes
+    loosened = next((n for n in engine_notes if "limit per company leaves too little room" in n), None)
     if not solved and limits:
         listed = ", ".join(f"{c.sector} {float(c.floor_pct):.0f}-{float(c.cap_pct):.0f}%" for c in limits)
         notes.append(f"Your sector limits, which count what funds hold: {listed}. Loosen them if they cannot all be met.")
@@ -295,19 +301,23 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
             beta_pct=round(float(a["beta"][i]) * model["premium"] * 100, 2),
             tilt_pct=round(float(a["tilt"][i]) * 100, 2),
             no_score=a["source"][i].endswith("no score"),
+            beta=round(float(a["beta"][i]), 2),
+            volatility_pct=round(float(np.sqrt(a["cov"][i, i])) * 100, 2),
         )
         for i, name in enumerate(p.names)
     ]
     current = stats(held)
-    # The curve: the same stocks and limits, optimized again for each share in the market
-    curve = []
-    if a["movable"].any():
-        shares = sorted({x / 100 for x in range(0, 101, 5) if x / 100 <= most} | {float(most)})
-        others = {k: v for k, v in options.items() if k != "voo_share"}
-        for x, w, ok in engine.dial(shares, held, *inputs, **others):
-            if ok:
-                expected, swings, _ = stats(w)
-                curve.append({"market_pct": round(x * 100, 2), "volatility_pct": swings, "return_pct": expected})
+
+    def point(w: np.ndarray) -> dict:
+        expected, swings, sharpe = stats(w)
+        weights = {name: round(float(x) * 100, 1) for name, x in zip(p.names, w) if x >= 0.0005}
+        return {"volatility_pct": swings, "return_pct": expected, "sharpe": sharpe, "weights_pct": weights}
+
+    market = np.array([k == "VOO" for k in p.keys])
+    fixed = np.where(a["movable"], 0, held)
+    if share is not None:
+        fixed[market] = float(share) / 100
+    curve = frontier(fixed, a["movable"], a["mu"], a["cov"])
     suggested = stats(new) if solved else (None, None, None)
     set_limits = {c.sector: c for c in limits}
     sector_breakdown = [
@@ -321,12 +331,17 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
         current_expected_return_pct=current[0], current_volatility_pct=current[1], current_sharpe=current[2],
         suggested_expected_return_pct=suggested[0], suggested_volatility_pct=suggested[1], suggested_sharpe=suggested[2],
         data_points=p.days,
-        frontier_points=curve or None,
+        frontier_points=[point(w) for w in curve["up"]] if curve else None,
+        frontier_lower_points=[point(w) for w in curve["down"]] if curve else None,
+        highest_sharpe=point(curve["best"]) if curve else None,
+        possible_portfolios=[[swings, expected] for expected, swings, _ in map(stats, curve["cloud"])] if curve else None,
         model_as_of=model["as_of"],
         model_stale=(date.today() - date.fromisoformat(model["as_of"])).days > MODEL_MAX_AGE_DAYS,
         industry_warnings=_industry_warnings(held, p.keys, model, a["cov"]),
         suggested_industry_warnings=_industry_warnings(new, p.keys, model, a["cov"]) if solved else [],
         position_cap_pct=round(cap * 100, 2),
+        position_cap_used_pct=float(re.search(r"([\d.]+)% was used", loosened)[1]) if loosened else None,
+        position_cap_note=loosened,
         max_market_share_pct=round(float(most) * 100, 2),
         objectives=[ObjectiveResult("max_sharpe", rows, *suggested)] if solved else [],
         sector_breakdown=sector_breakdown,

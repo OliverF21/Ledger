@@ -70,31 +70,11 @@ def test_get_risk_metrics_rejects_out_of_range_lookback(client):
 
 
 def test_get_optimization_with_no_holdings_returns_insufficient_data(client, db_session):
-    # Advanced mode must be on to reach the insufficient-data path at all --
-    # off (the default) returns the disabled result instead, which is a
-    # different case (see test_get_optimization_disabled_toggle_returns_empty_result).
-    db_session.query(User).filter_by(id=1).one().optimization_advanced_enabled = True
-    db_session.commit()
-
     resp = client.get("/api/investments/risk/optimize")
     assert resp.status_code == 200
     body = resp.json()
     assert body["insufficient_data"] is True
     assert body["tickers"] == []
-
-
-def test_get_optimization_disabled_toggle_returns_empty_result(client, db_session):
-    # optimization_advanced_enabled defaults to False -- there is no
-    # separate "basic" engine underneath it, so off means no optimizer
-    # output at all, distinct from insufficient_data (which means the
-    # engine ran and didn't have enough data).
-    resp = client.get("/api/investments/risk/optimize")
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["advanced_enabled"] is False
-    assert body["insufficient_data"] is False
-    assert body["tickers"] == []
-    assert body["objectives"] == []
 
 
 def test_get_optimization_rejects_out_of_range_lookback(client):
@@ -103,8 +83,8 @@ def test_get_optimization_rejects_out_of_range_lookback(client):
 
 
 def test_optimize_response_is_not_cacheable(client, db_session):
-    """Run optimization repeats one URL. A stored GET would keep the first
-    allocation after the user changed caps and clicked Run again. `run` is
+    """Every settings change repeats one URL. A stored GET would keep the first
+    allocation after the user moved a slider. `run` is
     the cache-buster the page appends; it must not 422."""
     resp = client.get("/api/investments/risk/optimize?run=2")
     assert resp.status_code == 200
@@ -161,11 +141,11 @@ def test_optimize_endpoint_shape(client, book):
     for row in body["objectives"][0]["tickers"]:
         assert set(row) == {"ticker", "current_weight_pct", "suggested_weight_pct", "current_dollar", "suggested_dollar",
                             "label", "holds", "current_risk_share_pct", "suggested_risk_share_pct", "cash_pct", "beta_pct",
-                            "tilt_pct", "no_score"}
-    assert body["frontier_points"] and set(body["frontier_points"][0]) == {"market_pct", "volatility_pct", "return_pct"}
+                            "tilt_pct", "no_score", "beta", "volatility_pct"}
+    assert body["frontier_points"] and set(body["frontier_points"][0]) == {"volatility_pct", "return_pct", "sharpe", "weights_pct"}
     assert body["model_as_of"] == MODEL["as_of"] and body["model_stale"] is False
     market = next(t for t in body["tickers"] if t["ticker"] == "VOO")
-    assert market["label"] == "Market (S&P 500)" and market["holds"] == ["VOO"]
+    assert market["label"] == "S&P 500" and market["holds"] == ["VOO"]
     assert body["max_market_share_pct"] == 100  # nothing but stocks and the market
     for row in body["sector_breakdown"]:
         assert set(row) == {"sector", "weight_pct", "floor_pct", "cap_pct"}
@@ -184,3 +164,4 @@ def test_api_shows_the_same_numbers_as_the_service(client, db_session, book):
     data = build_optimization_suggestion(db_session)
     assert body["tickers"] == [vars(t) for t in data.tickers]
     assert body["suggested_sharpe"] == data.suggested_sharpe and body["frontier_points"] == data.frontier_points
+    assert body["highest_sharpe"] == data.highest_sharpe and body["possible_portfolios"] == data.possible_portfolios

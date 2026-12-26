@@ -74,6 +74,5 @@ def test_ticker_constraint_round_trip(db_session):
 
 def test_user_optimization_columns_default(db_session):
     user = db_session.query(User).filter_by(id=1).one()
-    assert user.optimization_advanced_enabled is False
     assert float(user.optimization_position_cap_pct) == 10.0
     assert float(user.optimization_concentration_strength) == 0.5
