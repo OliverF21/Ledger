@@ -143,6 +143,7 @@ class ComparisonPointResponse(BaseModel):
 
 class ComparisonResponse(BaseModel):
     since: str
+    recorded_from: Optional[str]  # days before it are rebuilt from the transactions
     change_amount: float
     change_pct: float
     sp500_pct: float
@@ -154,6 +155,7 @@ class HistoryResponse(BaseModel):
     change_amount: float  # deposits and withdrawals do not count
     change_pct: float
     basis: str  # "recorded" or "todays_holdings"
+    recorded_from: Optional[str]  # days before it are rebuilt from the transactions
     comparison: Optional[ComparisonResponse]  # with the S&P 500
 
 
@@ -175,6 +177,7 @@ async def get_history(months: int = Query(6, ge=1, le=24), db: Session = Depends
             change_amount=history.change_amount,
             change_pct=history.change_pct,
             basis=history.basis,
+            recorded_from=history.recorded_from,
             comparison=c and ComparisonResponse(
                 **{k: v for k, v in vars(c).items() if k != "points"},
                 points=[ComparisonPointResponse(**vars(p)) for p in c.points],

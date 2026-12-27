@@ -219,8 +219,9 @@ class ComparisonPoint:
 
 @dataclass(frozen=True)
 class Comparison:
-    """The portfolio against the S&P 500, only over days Ledger recorded. Deposits and withdrawals do not count."""
+    """The portfolio against the S&P 500, over days Ledger recorded or could rebuild from the transactions. Deposits and withdrawals do not count."""
     since: str
+    recorded_from: str | None  # days before it are rebuilt
     change_amount: float
     change_pct: float
     sp500_pct: float
@@ -233,8 +234,9 @@ class InvestmentHistory:
     change_amount: float  # without deposits and withdrawals
     change_pct: float
     # "recorded": the balances Ledger saw. "todays_holdings": what today's holdings would have done, when Ledger has not
-    # recorded the whole window
+    # recorded the whole window and the transactions do not add up either
     basis: str
+    recorded_from: str | None  # days before it are rebuilt from the transactions. None: no such days
     comparison: Comparison | None
 
 
@@ -257,7 +259,8 @@ def _compare_with_market(db: Session, performance: Performance | None) -> Compar
         ComparisonPoint(str(p.date), round((p.growth_index - 1) * 100, 2), round((m / market[0] - 1) * 100, 2))
         for p, m in zip(performance.points, market)
     ]
-    return Comparison(str(start), round(performance.gain, 2), points[-1].portfolio_pct, points[-1].sp500_pct, points)
+    rebuilt_until = str(performance.recorded_from) if start < performance.recorded_from else None
+    return Comparison(str(start), rebuilt_until, round(performance.gain, 2), points[-1].portfolio_pct, points[-1].sp500_pct, points)
 
 
 def _mark_to_market_history(
@@ -363,12 +366,13 @@ def build_investment_history(db: Session, *, account_ids: list[int], months: int
         marked = _mark_to_market_history(db, account_ids=account_ids, cutoff=cutoff, live_total=live_total)
         if len(marked) >= 2:
             marked = _end_today(marked, live_total)
-            return InvestmentHistory(marked, *_history_change(marked), "todays_holdings", comparison)
+            return InvestmentHistory(marked, *_history_change(marked), "todays_holdings", None, comparison)
     if recorded is None:
-        return InvestmentHistory(_end_today([], live_total), 0.0, 0.0, "recorded", None)
+        return InvestmentHistory(_end_today([], live_total), 0.0, 0.0, "recorded", None, None)
     points = [InvestmentHistoryPointData(date=str(p.date), total=round(t, 2)) for p, t in zip(recorded.points, recorded.totals)]
+    rebuilt_until = str(recorded.recorded_from) if recorded.points[0].date < recorded.recorded_from else None
     gain_pct = round((recorded.points[-1].growth_index - 1) * 100, 2)
-    return InvestmentHistory(_end_today(points, live_total), round(recorded.gain, 2), gain_pct, "recorded", comparison)
+    return InvestmentHistory(_end_today(points, live_total), round(recorded.gain, 2), gain_pct, "recorded", rebuilt_until, comparison)
 
 
 def _end_today(

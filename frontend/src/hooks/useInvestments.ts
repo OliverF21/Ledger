@@ -115,9 +115,11 @@ export interface ComparisonPoint {
   sp500_pct: number
 }
 
-/** Against the S&P 500, only over the days Ledger recorded. Deposits and withdrawals do not count. */
+/** Against the S&P 500, over the days Ledger recorded or could rebuild from the transactions. Deposits and withdrawals do not count. */
 export interface MarketComparison {
   since: string
+  /** Days before it are rebuilt from the transactions. */
+  recorded_from: string | null
   change_amount: number
   change_pct: number
   sp500_pct: number
@@ -128,8 +130,10 @@ export interface InvestmentsHistory {
   snapshots: HistoryPoint[]
   change_amount: number
   change_pct: number
-  /** "todays_holdings": Ledger has not recorded the whole range, so today's holdings are priced back in time. */
+  /** "todays_holdings": Ledger has not recorded the whole range and could not rebuild it, so today's holdings are priced back in time. */
   basis: 'recorded' | 'todays_holdings'
+  /** Days before it are rebuilt from the transactions. */
+  recorded_from: string | null
   comparison: MarketComparison | null
 }
 

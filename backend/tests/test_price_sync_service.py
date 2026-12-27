@@ -103,3 +103,37 @@ def test_a_failed_download_keeps_the_stored_prices(db_session, monkeypatch):
     monkeypatch.setattr(price_sync_service, "fetch_daily_closes", lambda tickers, start, end: {t: [] for t in tickers})
     price_sync_service.sync_market_prices(db_session)
     assert db_session.query(MarketPrice).filter_by(ticker="KO").count() == 1
+
+
+def test_sold_securities_get_prices_too_but_options_do_not(db_session):
+    from app.models import InvestmentTransaction
+    from app.services.price_sync_service import tickers_needing_sync
+
+    _held_security(db_session, "AAPL")
+    account = db_session.query(Account).one()
+    for ticker, kind in [("DIS", "equity"), ("BTC", "cryptocurrency"), ("AAPL270115C00200000", "derivative")]:
+        security = Security(plaid_security_id=f"sold-{ticker}", ticker_symbol=ticker, type=kind)
+        db_session.add(security)
+        db_session.flush()
+        db_session.add(InvestmentTransaction(
+            account_id=account.id, security_id=security.id, plaid_investment_transaction_id=ticker, name="sell",
+            type="sell", amount=Decimal("-10"), quantity=Decimal("-1"), date=date(2026, 1, 2),
+        ))
+    db_session.commit()
+    tickers = tickers_needing_sync(db_session)
+    assert "DIS" in tickers and "BTC-USD" in tickers
+    assert "BTC" not in tickers and "AAPL270115C00200000" not in tickers
+
+
+def test_prices_stored_before_the_new_columns_get_filled(db_session, monkeypatch):
+    from app.price_provider import DailyPrice
+    from app.services import price_sync_service
+
+    _held_security(db_session, "KO")
+    db_session.add(MarketPrice(ticker="KO", price_date=date(2026, 1, 2), close_price=Decimal("98")))
+    db_session.commit()
+    price = DailyPrice(date(2026, 1, 2), Decimal("98"), Decimal("100"), Decimal("1"))
+    monkeypatch.setattr(price_sync_service, "fetch_daily_closes", lambda tickers, start, end: {"KO": [price]})
+    assert price_sync_service.sync_market_prices(db_session)["rows_upserted"] == 1
+    assert db_session.query(MarketPrice).one().actual_close == 100
+    assert price_sync_service.sync_market_prices(db_session)["rows_upserted"] == 0

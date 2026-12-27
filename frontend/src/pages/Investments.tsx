@@ -251,7 +251,7 @@ export default function Investments() {
   const hasHistory = Boolean(history && history.snapshots.length >= 2)
   const comparison = compare ? history?.comparison ?? null : null
   const rangeName = historyRange === '6M' ? '6 months' : '12 months'
-  // Both gains leave out deposits. The comparison covers only the days Ledger recorded, which can be fewer than the range
+  // Both gains leave out deposits. The comparison covers only days that Ledger recorded or could rebuild, which can be fewer than the range
   const change = comparison ?? history
   const pricedBack = !comparison && history?.basis === 'todays_holdings'
   const recordedFor = comparison ? (Date.now() - Date.parse(comparison.since)) / 86_400_000 : 0
@@ -385,8 +385,9 @@ export default function Investments() {
           <BreakdownColumn
             label="Period change"
             hint={pricedBack
-              ? 'What today’s holdings would have gained, because Ledger has not recorded your balance for this long. Earlier trades are not in it.'
-              : 'Deposits and withdrawals are not counted.'}
+              ? 'What today’s holdings would have gained, because Ledger has no complete record for this long. Earlier trades are not in it.'
+              : `Deposits and withdrawals are not counted.${
+                change?.recorded_from ? ` Before ${formatActivityDate(change.recorded_from)}, rebuilt from your transactions.` : ''}`}
             total={
               <span style={{ color: changeToneColor }}>
                 {change ? `${growthUp ? '+' : '−'}$${fmt(Math.abs(change.change_amount))}` : '—'}

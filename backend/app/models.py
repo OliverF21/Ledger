@@ -357,7 +357,10 @@ class MarketPrice(Base):
     id = Column(Integer, primary_key=True)
     ticker = Column(String(32), nullable=False)
     price_date = Column(Date, nullable=False)
-    close_price = Column(Numeric(19, 6), nullable=False)
+    close_price = Column(Numeric(19, 6), nullable=False)  # dividends and splits taken out: for returns
+    # For what a holding was worth on that day. Empty until the first sync after the update that added them
+    actual_close = Column(Numeric(19, 6), nullable=True)  # only splits taken out
+    split_factor = Column(Numeric(19, 6), nullable=True)  # today's shares per share of that day
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
