@@ -534,6 +534,19 @@ function routes(url: URL): unknown | undefined {
         snapshots: series(months, PORTFOLIO_TOTAL * 0.92, PORTFOLIO_TOTAL),
         change_amount: PORTFOLIO_TOTAL * 0.08,
         change_pct: 8.2,
+        basis: 'recorded',
+        comparison: (() => {
+          const you = series(months, 100, 108.2)
+          const market = series(months, 100, 106.9)
+          return {
+            since: you[0].date, change_amount: PORTFOLIO_TOTAL * 0.08, change_pct: 8.2, sp500_pct: 6.9,
+            points: you.map((p, i) => ({
+              date: p.date,
+              portfolio_pct: (p.total / you[0].total - 1) * 100,
+              sp500_pct: (market[i].total / market[0].total - 1) * 100,
+            })),
+          }
+        })(),
       }
 
     case '/api/investments/transactions':

@@ -8,6 +8,7 @@ import {
   useInvestmentTransactions,
   useInvestmentsRisk,
   type AllocationSlice,
+  type ComparisonPoint,
 } from '../hooks/useInvestments'
 import {
   Eyebrow, GlassCard, Chip, StatTile, ChangeBadge, Tag, SegmentedToggle, UnitToggle,
@@ -15,6 +16,8 @@ import {
 } from '../components/ui/primitives'
 import { AreaLineChart, Donut, DonutLegend, type AreaLineHover, type DonutSlice } from '../components/ui/charts'
 import { visibleAllocationSlices } from '../components/allocationSlices'
+import MarketComparisonChart from '../components/MarketComparisonChart'
+import { signedPct } from '../utils/signed'
 import OptimizerSection from '../components/OptimizerSection'
 
 function fmt(n: number) {
@@ -182,6 +185,8 @@ export default function Investments() {
   const [refreshing, setRefreshing] = useState(false)
   const [varUnit, setVarUnit] = useState<'pct' | 'dollar'>('pct')
   const [hoverPoint, setHoverPoint] = useState<AreaLineHover | null>(null)
+  const [compare, setCompare] = useState(false)
+  const [hoverCompare, setHoverCompare] = useState<ComparisonPoint | null>(null)
 
   const loading = summaryLoading || holdingsLoading
   const typeAllocationData = summary?.allocation ?? []
@@ -215,7 +220,8 @@ export default function Investments() {
 
   useEffect(() => {
     setHoverPoint(null)
-  }, [historyRange])
+    setHoverCompare(null)
+  }, [historyRange, compare])
 
   const visibleTransactions = activityExpanded ? transactions : transactions.slice(0, 4)
 
@@ -243,7 +249,14 @@ export default function Investments() {
   }
 
   const hasHistory = Boolean(history && history.snapshots.length >= 2)
-  const growthUp = (history?.change_amount ?? 0) >= 0
+  const comparison = compare ? history?.comparison ?? null : null
+  const rangeName = historyRange === '6M' ? '6 months' : '12 months'
+  // Both gains leave out deposits. The comparison covers only the days Ledger recorded, which can be fewer than the range
+  const change = comparison ?? history
+  const pricedBack = !comparison && history?.basis === 'todays_holdings'
+  const recordedFor = comparison ? (Date.now() - Date.parse(comparison.since)) / 86_400_000 : 0
+  const since = comparison && recordedFor < lookbackDays - 7 ? `since ${formatActivityDate(comparison.since)}` : null
+  const growthUp = (change?.change_amount ?? 0) >= 0
   const chartColor = growthUp ? '#74d8a8' : '#f4907f'
   const changeToneColor = growthUp ? '#b6ebcd' : '#f5b3a4'
   const hoverSnap = hoverPoint && history ? history.snapshots[hoverPoint.index] ?? null : null
@@ -259,8 +272,16 @@ export default function Investments() {
     <div className="flex flex-col gap-4 min-w-0">
       {/* ── Hero: portfolio curve as the section floor, allocation over the fade.
           Same no-card treatment as Overview's net-worth + spending donut. */}
-      <section className="relative h-[410px] shrink-0 mt-1.5 overflow-visible pr-14">
-        {hasHistory && (
+      <section className="relative h-[446px] shrink-0 mt-1.5 overflow-visible pr-14">
+        {comparison && (
+          <MarketComparisonChart
+            data={comparison}
+            color={chartColor}
+            onHover={setHoverCompare}
+            className="absolute left-0 right-[570px] top-[146px] h-[170px] z-[1]"
+          />
+        )}
+        {hasHistory && !comparison && (
           <AreaLineChart
             values={history!.snapshots.map(s => s.total)}
             times={history!.snapshots.map(s => new Date(s.date + 'T00:00:00').getTime())}
@@ -288,6 +309,20 @@ export default function Investments() {
             />
             <button
               type="button"
+              aria-pressed={compare}
+              disabled={!history?.comparison}
+              title={history && !history.comparison ? 'Shows once Ledger has recorded your balance on 5 days' : undefined}
+              onClick={() => setCompare(on => !on)}
+              className={`text-[11.5px] font-semibold px-[9px] py-[4px] rounded-[7px] border transition-colors whitespace-nowrap disabled:opacity-40 ${
+                comparison
+                  ? 'bg-white text-ledger-accent-on border-white'
+                  : 'bg-white/[0.06] text-white/56 border-white/[0.13] enabled:hover:text-white'
+              }`}
+            >
+              vs S&amp;P 500
+            </button>
+            <button
+              type="button"
               onClick={handleRefresh}
               disabled={refreshing}
               className="flex items-center gap-[5px] text-[11.5px] font-semibold text-white/[0.36] hover:text-white/85 disabled:opacity-60"
@@ -299,24 +334,31 @@ export default function Investments() {
           <HeroFigure live={currentValue} display={displayValue} loading={summaryLoading} />
 
           <div className="relative mt-[13px] h-[22px] w-max">
-            <div className={`flex items-center gap-2.5 whitespace-nowrap ${hoverSnap ? 'invisible' : ''}`}>
-              {hasHistory && history!.change_amount !== 0 && (
+            <div className={`flex items-center gap-2.5 whitespace-nowrap ${hoverSnap || hoverCompare ? 'invisible' : ''}`}>
+              {hasHistory && change!.change_amount !== 0 && (
                 <>
                   <ChangeBadge positive={growthUp}>
-                    {Math.abs(history!.change_pct).toFixed(1)}%
+                    {Math.abs(change!.change_pct).toFixed(1)}%
                   </ChangeBadge>
                   <span className="text-[12.5px] font-semibold" style={{ color: chartColor }}>
-                    {growthUp ? '+' : '−'}${fmt(Math.abs(history!.change_amount))}
+                    {growthUp ? '+' : '−'}${fmt(Math.abs(change!.change_amount))}
                   </span>
                 </>
               )}
               <span className="text-[12.5px] text-white/40">
-                past {historyRange === '6M' ? '6 months' : '12 months'}
+                {since ?? `past ${rangeName}`}{pricedBack && ', at today’s holdings'}
               </span>
             </div>
             {hoverSnap && (
               <span className="absolute left-0 top-0 h-[22px] flex items-center text-[12.5px] text-white/40">
                 {formatActivityDate(hoverSnap.date)}
+              </span>
+            )}
+            {hoverCompare && (
+              <span className="absolute left-0 top-0 h-[22px] flex items-center gap-2.5 whitespace-nowrap text-[12.5px] text-white/40">
+                {formatActivityDate(hoverCompare.date)}
+                <span className="font-semibold" style={{ color: chartColor }}>You {signedPct(hoverCompare.portfolio_pct)}</span>
+                <span className="font-semibold text-[#adb8cb]">S&amp;P 500 {signedPct(hoverCompare.sp500_pct)}</span>
               </span>
             )}
           </div>
@@ -342,15 +384,18 @@ export default function Investments() {
           <Divider />
           <BreakdownColumn
             label="Period change"
+            hint={pricedBack
+              ? 'What today’s holdings would have gained, because Ledger has not recorded your balance for this long. Earlier trades are not in it.'
+              : 'Deposits and withdrawals are not counted.'}
             total={
               <span style={{ color: changeToneColor }}>
-                {history ? `${growthUp ? '+' : '−'}$${fmt(Math.abs(history.change_amount))}` : '—'}
+                {change ? `${growthUp ? '+' : '−'}$${fmt(Math.abs(change.change_amount))}` : '—'}
               </span>
             }
             labelWidth={72}
-            rows={history ? [
-              { key: 'pct', name: 'Return', value: `${Math.abs(history.change_pct).toFixed(1)}%` },
-              { key: 'range', name: 'Range', value: historyRange === '6M' ? '6 months' : '12 months' },
+            rows={change ? [
+              { key: 'pct', name: 'Return', value: fmtPct(change.change_pct, 1) },
+              { key: 'range', name: 'Range', value: since ? `${Math.round(recordedFor)} days` : rangeName },
             ] : []}
           />
           <Divider />

@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import {
   useInvestmentsOptimization, useOptimizationPreferences,
   type AllocationWeight, type FrontierPoint, type OptimizationSuggestion,
 } from '../hooks/useInvestments'
+import { dollarChange, keepOrder, orderByChange } from './allocationOrder'
 import EfficientFrontierChart, { CURRENT_COLOR, OPTIMIZED_COLOR } from './EfficientFrontierChart'
 import OptimizationPreferencesPanel from './OptimizationPreferencesPanel'
 
@@ -23,9 +24,33 @@ const one = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%`
 const expected = (t: AllocationWeight) => t.cash_pct + t.beta_pct + t.tilt_pct
 const rowName = (t: AllocationWeight) => t.label ?? t.ticker
 
-/** The market first, then the largest of today. Not by the suggestion, so rows stay put while a slider moves. */
-function orderHoldings(rows: AllocationWeight[]): AllocationWeight[] {
-  return [...rows].sort((a, b) => Number(Boolean(b.label)) - Number(Boolean(a.label)) || b.current_weight_pct - a.current_weight_pct)
+const signedDollars = (n: number) => (n === 0 ? '–' : `${n < 0 ? '−' : '+'}$${Math.abs(n).toLocaleString('en-US')}`)
+
+/** Largest change first. The order waits while the mouse is down, so rows do not jump around during a slider drag. */
+function useOrder(rows: AllocationWeight[]): AllocationWeight[] {
+  const [order, setOrder] = useState<string[]>(() => orderByChange(rows).map(t => t.ticker))
+  const down = useRef(false)
+  const latest = useRef(rows)
+
+  useEffect(() => {
+    const sort = () => setOrder(orderByChange(latest.current).map(t => t.ticker))
+    const press = () => { down.current = true }
+    const release = () => { down.current = false; sort() }
+    window.addEventListener('pointerdown', press)
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      window.removeEventListener('pointerdown', press)
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+  }, [])
+  useEffect(() => {
+    latest.current = rows
+    if (!down.current) setOrder(orderByChange(rows).map(t => t.ticker))
+  }, [rows])
+
+  return keepOrder(rows, order)
 }
 
 function Title({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -49,28 +74,30 @@ const NONE = <span className="text-ledger-text-muted">none</span>
 
 function Allocation({ data }: { data: OptimizationSuggestion }) {
   const [all, setAll] = useState(false)
-  const rows = orderHoldings(data.tickers)
+  const rows = useOrder(data.tickers)
   const solved = data.objectives.length > 0
   const many = rows.length > SHOWN + 1
   const shown = many && !all ? rows.slice(0, SHOWN) : rows
   const rest = rows.slice(SHOWN)
   const sum = (key: 'current_weight_pct' | 'suggested_weight_pct') => whole(rest.reduce((total, t) => total + t[key], 0))
-  const totals: [string, (n: number) => string, number | null, number | null][] = [
-    ['Volatility', one, data.current_volatility_pct, data.suggested_volatility_pct],
-    ['Expected return', one, data.current_expected_return_pct, data.suggested_expected_return_pct],
-    ['Sharpe', n => n.toFixed(2), data.current_sharpe, data.suggested_sharpe],
-  ]
+  const { current_volatility_pct: vol, suggested_volatility_pct: newVol, current_expected_return_pct: ret, suggested_expected_return_pct: newRet } = data
   // Left out: the loosened company limit, explained next to its slider, and "no mix fits", said above the table
   const notes = data.clip_log.map(e => e.reason)
     .filter(reason => reason !== data.position_cap_note && !reason.startsWith('no mix fits all the limits'))
 
   return (
     <section className="glass-card px-[22px] py-[18px]">
-      <Title className="mb-3">Allocation</Title>
+      <Title className="mb-2">Allocation</Title>
       {!solved && (
         <p role="status" className="flex items-start gap-[7px] mb-3 text-[12px] text-ledger-text-secondary leading-snug">
           <AlertTriangle className="w-[13px] h-[13px] mt-[2px] shrink-0 text-ledger-warning" strokeWidth={2} />
           No mix fits all your limits.
+        </p>
+      )}
+      {vol !== null && newVol !== null && ret !== null && newRet !== null && (
+        <p className="mb-4 text-[12.5px] leading-relaxed text-ledger-text-secondary">
+          Volatility goes from {one(vol)} to <b className="text-ledger-text-primary">{one(newVol)}</b>, and the model&rsquo;s
+          expected return from {one(ret)} to <b className="text-ledger-text-primary">{one(newRet)}</b>.
         </p>
       )}
       <table className="w-full text-[12.5px]">
@@ -79,6 +106,7 @@ function Allocation({ data }: { data: OptimizationSuggestion }) {
             <Th left><span className="sr-only">Holding</span></Th>
             <Th><Dot color={CURRENT_COLOR} />Current</Th>
             <Th><Dot color={OPTIMIZED_COLOR} />Optimized</Th>
+            <Th>Change</Th>
           </tr>
         </thead>
         <tbody>
@@ -87,6 +115,7 @@ function Allocation({ data }: { data: OptimizationSuggestion }) {
               <td className="py-[7px] font-medium">{rowName(t)}</td>
               <Td className="text-ledger-text-secondary">{whole(t.current_weight_pct)}</Td>
               <Td className="font-semibold">{solved ? whole(t.suggested_weight_pct) : NONE}</Td>
+              <Td>{solved && signedDollars(dollarChange(t))}</Td>
             </tr>
           ))}
           {many && (
@@ -101,24 +130,15 @@ function Allocation({ data }: { data: OptimizationSuggestion }) {
               </td>
               <Td className="text-ledger-text-secondary">{!all && sum('current_weight_pct')}</Td>
               <Td className="font-semibold">{!all && (solved ? sum('suggested_weight_pct') : NONE)}</Td>
+              <Td>{!all && solved && signedDollars(rest.reduce((total, t) => total + dollarChange(t), 0))}</Td>
             </tr>
           )}
         </tbody>
-        <tbody>
-          {totals.map(([name, show, current, optimized], i) => (
-            <tr key={name} className={i === 0 ? 'border-t border-white/20' : undefined}>
-              <td className="py-[7px] text-ledger-text-secondary">{name}</td>
-              <Td className="text-ledger-text-secondary">{current === null ? NONE : show(current)}</Td>
-              <Td>{optimized === null ? NONE : show(optimized)}</Td>
-            </tr>
-          ))}
-        </tbody>
       </table>
-      {notes.length > 0 && (
-        <ul className={`mt-2 pt-2.5 space-y-1 text-[11.5px] text-ledger-text-muted leading-snug ${LINE}`}>
-          {notes.map(note => <li key={note}>{note[0].toUpperCase() + note.slice(1)}{/[.!?]$/.test(note) ? '' : '.'}</li>)}
-        </ul>
-      )}
+      <ul className={`mt-2 pt-2.5 space-y-1 text-[11.5px] text-ledger-text-muted leading-snug ${LINE}`}>
+        <li>All accounts are combined. Taxes on sales are not counted.</li>
+        {notes.map(note => <li key={note}>{note[0].toUpperCase() + note.slice(1)}{/[.!?]$/.test(note) ? '' : '.'}</li>)}
+      </ul>
     </section>
   )
 }
@@ -148,7 +168,7 @@ function Details({ data }: { data: OptimizationSuggestion }) {
               </tr>
             </thead>
             <tbody>
-              {orderHoldings(data.tickers).map(t => (
+              {orderByChange(data.tickers).map(t => (
                 <tr key={t.ticker} className={LINE}>
                   <td className="py-[7px] font-medium">
                     {rowName(t)}
@@ -303,7 +323,7 @@ export default function OptimizerSection() {
       </div>
       <Details data={data} />
       <p className={`px-1 text-[11.5px] leading-relaxed ${data.model_stale ? 'text-ledger-warning' : 'text-ledger-text-muted'}`}>
-        Expected return is a model assumption. Taxes are not counted. Not financial advice.
+        Expected return is a model assumption. Not financial advice.
         {data.model_as_of && ` Model data is from ${longDate(data.model_as_of)}${data.model_stale ? ', more than 75 days old' : ''}.`}
       </p>
     </div>
