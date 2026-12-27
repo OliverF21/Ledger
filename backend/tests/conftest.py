@@ -19,6 +19,14 @@ import pytest  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def _no_market_data_at_startup(monkeypatch):
+    """A test that starts the whole app does not download prices."""
+    import app.scheduler
+
+    monkeypatch.setattr(app.scheduler, "market_data_check_job", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _no_model_download(monkeypatch, tmp_path_factory):
     """No test downloads the model file or reads or writes the real app's copy."""
     from app.services import model_file_service

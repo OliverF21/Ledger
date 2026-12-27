@@ -153,11 +153,11 @@ def _read_portfolio(db: Session, lookback_days: int) -> _Portfolio | Optimizatio
     wanted = [t for names in spellings.values() for t in names]
     dates, prices = price_matrix(db, wanted, end - timedelta(days=lookback_days), end)
     if not dates:
-        return _empty_result("No price history yet. It is downloaded nightly.", notes=notes)
+        return _empty_result("No price history yet. It is downloaded once a day while Ledger is open.", notes=notes)
     priced = (~np.isnan(prices)).sum(axis=0)
     column = {key: max((wanted.index(t) for t in spellings[key]), key=lambda j: priced[j]) for key in dollars}
     if priced[column["VOO"]] < MIN_PRICED_DAYS:
-        return _empty_result(f"Waiting for {MIN_PRICED_DAYS} days of VOO prices. They are downloaded nightly.", len(dates), notes)
+        return _empty_result(f"Waiting for {MIN_PRICED_DAYS} days of VOO prices. They are downloaded once a day while Ledger is open.", len(dates), notes)
 
     keys = [k for k in sorted(dollars) if priced[column[k]] >= MIN_PRICED_DAYS]
     short = [spellings[k][0] for k in sorted(dollars) if k not in keys]

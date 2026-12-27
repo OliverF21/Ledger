@@ -50,10 +50,10 @@ def _first_price_date(db: Session, ticker: str) -> date | None:
 
 def sync_market_prices(db: Session) -> dict:
     """Fetch daily closes for every held + benchmark ticker; add missing days and correct restated ones.
-    Returns {"tickers_synced": int, "rows_upserted": int}."""
+    Returns {"tickers_synced": int, "tickers_priced": int, "rows_upserted": int}; none priced means the download failed."""
     tickers = tickers_needing_sync(db)
     if not tickers:
-        return {"tickers_synced": 0, "rows_upserted": 0}
+        return {"tickers_synced": 0, "tickers_priced": 0, "rows_upserted": 0}
 
     today = date.today()
     # Also what was stored before the backfill window, so that no old day keeps a price from before a split
@@ -74,4 +74,4 @@ def sync_market_prices(db: Session) -> dict:
                 continue
             rows_upserted += 1
     db.commit()
-    return {"tickers_synced": len(tickers), "rows_upserted": rows_upserted}
+    return {"tickers_synced": len(tickers), "tickers_priced": sum(bool(by_ticker.get(t)) for t in tickers), "rows_upserted": rows_upserted}

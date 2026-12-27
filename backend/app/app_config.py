@@ -26,6 +26,7 @@ WEEKLY_EMAIL_FROM = "WEEKLY_EMAIL_FROM"
 # substitutable for, RESEND_API_KEY (the weekly-digest transport). See
 # app/email_sender.py.
 RESET_EMERGENCY_RESEND_API_KEY = "RESET_EMERGENCY_RESEND_API_KEY"
+MARKET_DATA_SYNCED_AT = "MARKET_DATA_SYNCED_AT"  # local time of the last successful price sync
 PROPOSAL_SERVICE_KEY = "PROPOSAL_SERVICE_KEY"
 ALCHEMY_API_KEY = "ALCHEMY_API_KEY"
 

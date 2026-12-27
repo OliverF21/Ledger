@@ -4,6 +4,8 @@ Currently handles transaction syncing for all Plaid items every 6 hours.
 """
 
 import logging
+from datetime import datetime, timedelta
+
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
@@ -11,6 +13,8 @@ from apscheduler.triggers.interval import IntervalTrigger
 logger = logging.getLogger(__name__)
 
 scheduler = BackgroundScheduler()
+
+MARKET_DATA_HOUR = 4  # local time, after US market close data settles
 
 
 def sync_all_items():
@@ -147,6 +151,7 @@ def sync_market_data_job():
     sync loop — market data comes from yfinance/FRED, not Plaid.
     """
     try:
+        from app import app_config
         from app.database import SessionLocal
         from app.risk_free_rate import fetch_and_cache_risk_free_rate
         from app.services.model_file_service import refresh as refresh_model_file
@@ -162,12 +167,52 @@ def sync_market_data_job():
                 price_stats.get("tickers_synced"),
                 price_stats.get("rows_upserted"),
             )
+            if price_stats.get("tickers_priced"):
+                app_config.set(db, app_config.MARKET_DATA_SYNCED_AT, datetime.now().isoformat())
             rate = fetch_and_cache_risk_free_rate(db)
             logger.info(f"Risk-free rate refreshed: {rate}%")
         finally:
             db.close()
     except Exception as e:
         logger.error(f"Market data sync job failed: {str(e)}")
+
+
+def _market_data_due(db) -> bool:
+    """True when the last successful sync was before the latest 04:00."""
+    from app import app_config
+
+    now = datetime.now()
+    due = now.replace(hour=MARKET_DATA_HOUR, minute=0, second=0, microsecond=0)
+    if now < due:
+        due -= timedelta(days=1)
+    try:
+        return datetime.fromisoformat(app_config.get(db, app_config.MARKET_DATA_SYNCED_AT) or "") < due
+    except ValueError:  # never synced
+        return True
+
+
+def market_data_check_job():
+    """
+    Run the 04:00 sync if it has not happened yet. Checked at start-up and every 15 minutes, because a desktop app is
+    often closed, asleep or offline at 04:00. Sectors follow only after prices came in: a sector lookup without a
+    connection is stored as unknown and not tried again for two weeks.
+    """
+    try:
+        from app.database import SessionLocal
+
+        db = SessionLocal()
+        try:
+            if not _market_data_due(db):
+                return
+            sync_market_data_job()
+            db.expire_all()
+            synced = not _market_data_due(db)
+        finally:
+            db.close()
+        if synced:
+            sync_sector_data_job()
+    except Exception as e:
+        logger.error(f"Market data check failed: {str(e)}")
 
 
 def sync_sector_data_job():
@@ -279,12 +324,13 @@ def init_scheduler():
         replace_existing=True
     )
 
-    # Refresh market prices + risk-free rate nightly at 04:00 (server local
-    # time, after US market close data settles), independent of the Plaid
-    # sync loop.
+    # Refresh market prices + risk-free rate once a day from 04:00 (server
+    # local time), or as soon as possible after that: now, if it was missed.
+    # Independent of the Plaid sync loop.
     scheduler.add_job(
-        sync_market_data_job,
-        CronTrigger(hour=4, minute=0),
+        market_data_check_job,
+        IntervalTrigger(minutes=15),
+        next_run_time=datetime.now(),
         id="sync_market_data",
         name="Sync market prices + risk-free rate",
         replace_existing=True
