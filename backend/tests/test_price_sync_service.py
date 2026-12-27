@@ -65,8 +65,41 @@ def test_sync_market_prices_upserts_rows_and_skips_duplicates(db_session, monkey
 
     # Second call: fetch_daily_closes still returns the same rows (as if
     # yfinance re-served them), but sync_market_prices must not re-insert
-    # dates already stored — this asserts the ticker's cutoff filtering, not
-    # a DB-level unique-constraint catch.
+    # dates already stored.
     stats2 = price_sync_service.sync_market_prices(db_session)
     assert stats2["rows_upserted"] == 0
     assert db_session.query(MarketPrice).filter(MarketPrice.ticker == "AAPL").count() == 2
+
+
+def test_a_split_corrects_the_prices_already_stored(db_session, monkeypatch):
+    from app.services import price_sync_service
+
+    _held_security(db_session, "KO")
+    asked = []
+
+    def serve(rows):
+        def fetch(tickers, start, end):
+            asked.append(start)
+            return {"KO": rows}
+        monkeypatch.setattr(price_sync_service, "fetch_daily_closes", fetch)
+
+    serve([(date(2020, 1, 2), Decimal("80")), (date(2026, 1, 2), Decimal("100")), (date(2026, 1, 5), Decimal("102"))])
+    price_sync_service.sync_market_prices(db_session)
+    # 4-for-1 split: Yahoo now serves a quarter of every earlier price
+    serve([(date(2020, 1, 2), Decimal("20")), (date(2026, 1, 2), Decimal("25")), (date(2026, 1, 5), Decimal("25.5")), (date(2026, 1, 6), Decimal("26"))])
+    assert price_sync_service.sync_market_prices(db_session)["rows_upserted"] == 4
+
+    prices = [float(r.close_price) for r in db_session.query(MarketPrice).filter_by(ticker="KO").order_by(MarketPrice.price_date)]
+    assert prices == [20, 25, 25.5, 26]
+    assert asked[1] == date(2020, 1, 2)  # everything stored is asked for again, also from before the usual window
+
+
+def test_a_failed_download_keeps_the_stored_prices(db_session, monkeypatch):
+    from app.services import price_sync_service
+
+    _held_security(db_session, "KO")
+    monkeypatch.setattr(price_sync_service, "fetch_daily_closes", lambda tickers, start, end: {"KO": [(date(2026, 1, 2), Decimal("100"))]})
+    price_sync_service.sync_market_prices(db_session)
+    monkeypatch.setattr(price_sync_service, "fetch_daily_closes", lambda tickers, start, end: {t: [] for t in tickers})
+    price_sync_service.sync_market_prices(db_session)
+    assert db_session.query(MarketPrice).filter_by(ticker="KO").count() == 1

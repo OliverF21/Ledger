@@ -3,8 +3,11 @@ Backfills/updates app.models.MarketPrice for every ticker we need daily price
 history for: held securities' ticker_symbol (equities/ETFs/crypto currently in
 a Holding) plus the fixed benchmark tickers (SPY, BTC-USD) used by
 risk_service.py for beta. Called nightly by the scheduler (app/scheduler.py)
-and safe to call more often — it only fetches the gap since the last stored
-price per ticker.
+and safe to call more often.
+
+The whole history is downloaded every time, not just the new days: Yahoo
+restates all earlier prices after a split or a dividend, and old prices next to
+new ones would show a 4-for-1 split as a 75% crash.
 """
 from __future__ import annotations
 
@@ -35,42 +38,40 @@ def tickers_needing_sync(db: Session) -> list[str]:
     return sorted(tickers)
 
 
-def _last_price_date(db: Session, ticker: str) -> date | None:
+def _first_price_date(db: Session, ticker: str) -> date | None:
     row = (
         db.query(MarketPrice.price_date)
         .filter(MarketPrice.ticker == ticker)
-        .order_by(MarketPrice.price_date.desc())
+        .order_by(MarketPrice.price_date.asc())
         .first()
     )
     return row[0] if row else None
 
 
 def sync_market_prices(db: Session) -> dict:
-    """Fetch and upsert missing daily closes for every held + benchmark ticker.
+    """Fetch daily closes for every held + benchmark ticker; add missing days and correct restated ones.
     Returns {"tickers_synced": int, "rows_upserted": int}."""
     tickers = tickers_needing_sync(db)
     if not tickers:
         return {"tickers_synced": 0, "rows_upserted": 0}
 
     today = date.today()
-    last_dates = {ticker: _last_price_date(db, ticker) for ticker in tickers}
-    starts = [
-        (last_dates[t] + timedelta(days=1)) if last_dates[t] else (today - timedelta(days=BACKFILL_DAYS))
-        for t in tickers
-    ]
-    earliest_start = min(starts)
-    if earliest_start > today:
-        return {"tickers_synced": len(tickers), "rows_upserted": 0}
-
-    by_ticker = fetch_daily_closes(tickers, start=earliest_start, end=today + timedelta(days=1))
+    # Also what was stored before the backfill window, so that no old day keeps a price from before a split
+    stored_since = [d for t in tickers if (d := _first_price_date(db, t))]
+    start = min([today - timedelta(days=BACKFILL_DAYS), *stored_since])
+    by_ticker = fetch_daily_closes(tickers, start=start, end=today + timedelta(days=1))
 
     rows_upserted = 0
     for ticker in tickers:
-        cutoff = last_dates[ticker]
+        stored = {row.price_date: row for row in db.query(MarketPrice).filter(MarketPrice.ticker == ticker)}
         for price_date, close_price in by_ticker.get(ticker, []):
-            if cutoff and price_date <= cutoff:
+            row = stored.get(price_date)
+            if row is None:
+                db.add(MarketPrice(ticker=ticker, price_date=price_date, close_price=close_price))
+            elif row.close_price != close_price:
+                row.close_price = close_price
+            else:
                 continue
-            db.add(MarketPrice(ticker=ticker, price_date=price_date, close_price=close_price))
             rows_upserted += 1
     db.commit()
     return {"tickers_synced": len(tickers), "rows_upserted": rows_upserted}
