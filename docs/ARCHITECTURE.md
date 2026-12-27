@@ -166,6 +166,8 @@ user holds. It runs when the Investments page opens and after every change to it
 - Beta, tilt and the premium come from `ledger_model.json`, built monthly by `model/`. The app ships a copy and downloads a
   newer one at most once a week (`model_file_service.py`).
 - The risk matrix is Ledoit-Wolf on about three years of daily prices.
+- `GET /api/investments/risk/metrics` gives volatility, Sharpe, beta and value at risk of today's holdings from the same
+  calculation, so they equal the optimizer's "current" numbers. Value at risk = z x volatility x square root of time.
 
 See `model/README.md` and `model/ROADMAP.md` for how the model was tested and what it does not do.
 

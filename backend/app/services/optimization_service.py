@@ -126,8 +126,9 @@ class _Portfolio:
     notes: list[str]
 
 
-def _read_portfolio(db: Session, lookback_days: int) -> _Portfolio | OptimizationData:
-    """Held tickers, their dollar values and daily returns. Returns an empty result instead when there is too little."""
+def _read_portfolio(db: Session, lookback_days: int, least: int = 2) -> _Portfolio | OptimizationData:
+    """Held tickers, their dollar values and daily returns. Returns an empty result instead when there is too little: fewer
+    than `least` holdings (the market always counts as one) or too few prices."""
     account_ids = [a.id for a in _investment_accounts(db)]
     tickers = held_tickers(db, account_ids, exclude_crypto=True)
     notes = []
@@ -146,7 +147,7 @@ def _read_portfolio(db: Session, lookback_days: int) -> _Portfolio | Optimizatio
     spellings = {k: v for k, v in spellings.items() if k not in engine.MARKET}
     spellings["VOO"] = ["VOO"]  # the market is measured on VOO's prices only
 
-    if len(dollars) < 2:
+    if len(dollars) < least:
         return _empty_result("Nothing to optimize: hold at least one stock or fund besides the market.", notes=notes)
 
     end = date.today()
@@ -164,7 +165,7 @@ def _read_portfolio(db: Session, lookback_days: int) -> _Portfolio | Optimizatio
     if short:
         notes.append(f"Left out, under {MIN_PRICED_DAYS} days of prices: {', '.join(short)}. The percentages are of the rest.")
     held = np.array([dollars[k] for k in keys])
-    if len(keys) < 2 or held.sum() <= 0:
+    if len(keys) < least or held.sum() <= 0:
         return _empty_result("Too few holdings have enough price history.", len(dates), notes)
     names = [spellings[k][0] for k in keys]
     returns = price_returns(prices[:, [column[k] for k in keys]])
@@ -191,6 +192,42 @@ def _ticker_limits(db: Session, p: _Portfolio, movable: np.ndarray, notes: list[
 def _sector_limits(db: Session) -> list[SectorConstraint]:
     rows = db.query(SectorConstraint).filter(SectorConstraint.user_id == 1).order_by(SectorConstraint.sector).all()
     return [c for c in rows if float(c.floor_pct) > 0 or float(c.cap_pct) < 100]
+
+
+def _stats(w: np.ndarray, a: dict, cash: float, digits: int = 2) -> tuple[float, float, float | None]:
+    """Expected return and volatility in percent, and the Sharpe ratio, of one mix of the holdings."""
+    excess, swings = float(w @ a["mu"]), float(np.sqrt(w @ a["cov"] @ w))  # mu is already above cash
+    sharpe = round(excess / swings, 2) if swings > 0 else None
+    return round((excess + cash) * 100, digits), round(swings * 100, digits), sharpe
+
+
+@dataclass(frozen=True)
+class CurrentRisk:
+    volatility: float  # a year, as a fraction, not rounded
+    volatility_pct: float
+    sharpe: float | None
+    beta: float
+    value: float  # dollars the numbers are about
+    left_out: list[str]  # held, but not counted
+
+
+def build_current_risk(db: Session) -> CurrentRisk | None:
+    """The risk of what is held today: the "Current" dot on the efficient frontier, from the same prices, risk matrix, betas
+    and expected returns. Unlike the optimizer it also answers when only the market is held."""
+    model = model_file_service.load()
+    if model is None:
+        return None
+    p = _read_portfolio(db, DEFAULT_LOOKBACK_DAYS, least=1)
+    if isinstance(p, OptimizationData):
+        return None
+    a = engine.assemble(p.keys, p.returns, model)
+    w = p.dollars / p.dollars.sum()
+    _, volatility_pct, sharpe = _stats(w, a, get_cached_risk_free_rate(db) / 100)
+    account_ids = [acc.id for acc in _investment_accounts(db)]
+    no_crypto = held_tickers(db, account_ids, exclude_crypto=True)
+    left_out = [t for t in held_tickers(db, account_ids) if t not in no_crypto or _market_name(engine_key(t)) not in p.keys]
+    return CurrentRisk(float(np.sqrt(w @ a["cov"] @ w)), volatility_pct, sharpe, round(float(w @ a["beta"]), 2),
+                       float(p.dollars.sum()), left_out)
 
 
 def _risk_share(w: np.ndarray, cov: np.ndarray) -> np.ndarray:
@@ -281,9 +318,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
     cash = get_cached_risk_free_rate(db) / 100
 
     def stats(w: np.ndarray, digits: int = 2) -> tuple[float, float, float | None]:
-        excess, swings = float(w @ a["mu"]), float(np.sqrt(w @ a["cov"] @ w))  # mu is already above cash
-        sharpe = round(excess / swings, 2) if swings > 0 else None
-        return round((excess + cash) * 100, digits), round(swings * 100, digits), sharpe
+        return _stats(w, a, cash, digits)
 
     risk, new_risk = _risk_share(held, a["cov"]), _risk_share(new, a["cov"])
     rows = [

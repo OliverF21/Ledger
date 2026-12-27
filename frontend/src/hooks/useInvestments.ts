@@ -160,10 +160,10 @@ export function useInvestmentTransactions(months: number) {
 
 export interface VarHorizon {
   days: number
-  var_95_pct: number | null
-  var_95_dollar: number | null
-  var_99_pct: number | null
-  var_99_dollar: number | null
+  var_95_pct: number
+  var_95_dollar: number
+  var_99_pct: number
+  var_99_dollar: number
 }
 
 export interface RiskMetrics {
@@ -173,18 +173,13 @@ export interface RiskMetrics {
   sharpe_ratio: number | null
   max_drawdown_pct: number | null
   drawdown_duration_days: number | null
-  beta_vs_spy: number | null
+  beta: number | null
   cagr_pct: number | null
   twr_pct: number | null
   mwr_pct: number | null
-  risk_free_rate_pct: number
   data_points: number
-  // VaR — independent backtest of current holdings vs. real price history,
-  // see backend/app/services/risk_service.py's VaR section.
   var_horizons: VarHorizon[]
-  var_data_points: number
-  var_excluded_tickers: string[]
-  var_coverage_pct: number | null
+  left_out: string[]
   portfolio_value_used: number | null
 }
 

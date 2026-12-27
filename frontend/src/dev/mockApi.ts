@@ -543,24 +543,24 @@ function routes(url: URL): unknown | undefined {
       return {
         lookback_days: 365,
         as_of: isoDaysAgo(0),
-        volatility_pct: 14.24,
-        sharpe_ratio: 1.18,
+        volatility_pct: 16.1,
+        sharpe_ratio: 0.45,
+        beta: 0.98,
         max_drawdown_pct: -9.41,
         drawdown_duration_days: 38,
-        beta_vs_spy: 0.92,
         cagr_pct: 11.62,
         twr_pct: 15.8,
         mwr_pct: 13.2,
-        risk_free_rate_pct: 4.42,
         data_points: 248,
-        var_horizons: [
-          { days: 1, var_95_pct: -1.42, var_95_dollar: -2779.4, var_99_pct: -2.31, var_99_dollar: -4520.3 },
-          { days: 5, var_95_pct: -3.18, var_95_dollar: -6221.8, var_99_pct: -5.16, var_99_dollar: -10096.7 },
-          { days: 20, var_95_pct: -6.35, var_95_dollar: -12424.6, var_99_pct: -10.32, var_99_dollar: -20193.4 },
-        ],
-        var_data_points: 340,
-        var_excluded_tickers: [],
-        var_coverage_pct: 100,
+        var_horizons: [1, 5, 21].map(days => {
+          const loss = (z: number) => z * 16.1 * Math.sqrt(days / 252)
+          return {
+            days,
+            var_95_pct: loss(1.645), var_95_dollar: (loss(1.645) / 100) * PORTFOLIO_TOTAL,
+            var_99_pct: loss(2.326), var_99_dollar: (loss(2.326) / 100) * PORTFOLIO_TOTAL,
+          }
+        }),
+        left_out: [],
         portfolio_value_used: PORTFOLIO_TOTAL,
       }
 

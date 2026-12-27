@@ -22,10 +22,10 @@ router = APIRouter(prefix="/investments/risk", tags=["investments"])
 
 class VarHorizonResponse(BaseModel):
     days: int
-    var_95_pct: Optional[float]
-    var_95_dollar: Optional[float]
-    var_99_pct: Optional[float]
-    var_99_dollar: Optional[float]
+    var_95_pct: float
+    var_95_dollar: float
+    var_99_pct: float
+    var_99_dollar: float
 
 
 class RiskMetricsResponse(BaseModel):
@@ -35,17 +35,13 @@ class RiskMetricsResponse(BaseModel):
     sharpe_ratio: Optional[float]
     max_drawdown_pct: Optional[float]
     drawdown_duration_days: Optional[int]
-    beta_vs_spy: Optional[float]
+    beta: Optional[float]
     cagr_pct: Optional[float]
     twr_pct: Optional[float]
     mwr_pct: Optional[float]
-    risk_free_rate_pct: float
     data_points: int
-    # VaR — independent backtest of current holdings, see risk_service.py
     var_horizons: list[VarHorizonResponse]
-    var_data_points: int
-    var_excluded_tickers: list[str]
-    var_coverage_pct: Optional[float]
+    left_out: list[str]
     portfolio_value_used: Optional[float]
 
 

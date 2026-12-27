@@ -63,10 +63,12 @@ function HeroFigure({ live, display, loading }: { live: number; display: number;
 
 /** Typographic minus (U+2212), matching every other signed figure in the UI —
  *  a hyphen sits too high and too short next to tabular digits. */
-function fmtPct(n: number | null): string {
+function fmtPct(n: number | null, digits = 2): string {
   if (n === null) return '—'
-  return `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(2)}%`
+  return `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}%`
 }
+
+const HORIZON_NAMES: Record<number, string> = { 1: '1 day', 5: '1 week', 21: '1 month' }
 
 function formatSecurityType(t: string | null): string {
   if (!t || t.toLowerCase() === 'other') return 'Miscellaneous'
@@ -78,22 +80,36 @@ function formatActivityDate(iso: string): string {
   return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** One column of the Current / Period change / Range triple beneath the
- *  portfolio figure. Same recipe as Overview's Assets / Liabilities columns. */
+/** One column of the row beneath the portfolio figure. `hint` shows on hover.
+ *  Same recipe as Overview's Assets / Liabilities columns. */
 function BreakdownColumn({
   label,
+  hint,
   total,
   rows,
   labelWidth = 118,
 }: {
   label: string
+  hint?: string
   total: ReactNode
   rows: { key: string | number; name: string; value: string }[]
   labelWidth?: number
 }) {
   return (
-    <div className="min-w-0">
+    <div
+      className={`relative min-w-0 ${hint ? 'group pointer-events-auto cursor-help' : ''}`}
+      tabIndex={hint ? 0 : undefined}
+    >
       <Eyebrow size="sm">{label}</Eyebrow>
+      {hint && (
+        <span
+          role="tooltip"
+          className="hidden group-hover:block group-focus:block absolute left-0 bottom-full mb-2 z-30 w-[232px] px-3 py-2.5 rounded-[12px] border border-white/[0.14] text-left text-[11.5px] leading-snug"
+          style={{ background: 'rgb(12,16,22)', boxShadow: '0 18px 40px -24px rgba(0,0,0,0.9)' }}
+        >
+          {hint}
+        </span>
+      )}
       <div className="mt-1.5 text-[15px] font-bold tracking-[-0.025em]">{total}</div>
       {rows.length > 0 && (
         <div className="mt-2 flex flex-col gap-[3px]">
@@ -233,6 +249,7 @@ export default function Investments() {
   const hoverSnap = hoverPoint && history ? history.snapshots[hoverPoint.index] ?? null : null
   const currentValue = history?.snapshots[history.snapshots.length - 1]?.total ?? summary?.total_value ?? 0
   const displayValue = hoverSnap?.total ?? currentValue
+  const monthlyVar = risk?.var_horizons.find(h => h.days === 21)
   const activeAlloc = activeSlice !== null ? visibleAllocation[activeSlice] ?? null : null
   const activeAllocShare = activeAlloc && currentValue > 0
     ? (activeAlloc.value / currentValue) * 100
@@ -338,24 +355,26 @@ export default function Investments() {
           />
           <Divider />
           <BreakdownColumn
-            label="Last synced"
-            total={
-              summary?.last_synced_at
-                ? new Date(summary.last_synced_at).toLocaleString('en-US', {
-                    month: 'short', day: 'numeric',
-                  })
-                : '—'
-            }
+            label="Volatility"
+            hint="How much today's holdings swing in a year. Sharpe is the return the model expects above cash, per unit of volatility. Beta is the move for each 1% move of the S&P 500."
+            total={fmtPct(risk?.volatility_pct ?? null, 1)}
             labelWidth={72}
-            rows={summary?.last_synced_at ? [
-              {
-                key: 'time',
-                name: 'Time',
-                value: new Date(summary.last_synced_at).toLocaleString('en-US', {
-                  hour: 'numeric', minute: '2-digit',
-                }),
-              },
-            ] : []}
+            rows={[
+              { key: 'sharpe', name: 'Sharpe', value: risk?.sharpe_ratio?.toFixed(2) ?? '—' },
+              { key: 'beta', name: 'Beta', value: risk?.beta?.toFixed(2) ?? '—' },
+            ]}
+          />
+          <Divider />
+          <BreakdownColumn
+            label="Value at risk"
+            hint={`An estimate from volatility: a loss larger than this in about 1 month out of 20.${
+              risk?.left_out.length ? ` ${risk.left_out.length} ${risk.left_out.length === 1 ? 'holding is' : 'holdings are'} not counted.` : ''}`}
+            total={monthlyVar ? fmtWhole(monthlyVar.var_95_dollar) : '—'}
+            labelWidth={72}
+            rows={[
+              { key: 'horizon', name: 'Horizon', value: '1 month' },
+              { key: 'confidence', name: 'Confidence', value: '95%' },
+            ]}
           />
         </div>
 
@@ -435,16 +454,13 @@ export default function Investments() {
             <div>
               <div className="text-[13px] font-bold">Risk &amp; performance</div>
               <div className="text-[11px] text-white/[0.44] mt-[3px]">
-                Trailing {risk.lookback_days} days · time-weighted return basis · risk-free rate {risk.risk_free_rate_pct.toFixed(2)}%
+                Trailing {risk.lookback_days} days · time-weighted return basis
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-2.5 mb-3.5">
-            <StatTile label="Volatility" value={fmtPct(risk.volatility_pct)} />
-            <StatTile label="Portfolio Sharpe" value={risk.sharpe_ratio === null ? '—' : risk.sharpe_ratio.toFixed(2)} />
+          <div className="grid grid-cols-2 gap-2.5 mb-3.5">
             <StatTile label="Max drawdown" value={fmtPct(risk.max_drawdown_pct)} tone="negative" />
-            <StatTile label="Beta vs. SPY" value={risk.beta_vs_spy === null ? '—' : risk.beta_vs_spy.toFixed(2)} />
             <StatTile
               label="CAGR"
               value={fmtPct(risk.cagr_pct)}
@@ -455,7 +471,7 @@ export default function Investments() {
           {risk.var_horizons.length > 0 && (
             <Chip className="px-3 py-2.5 mb-3.5">
               <div className="flex items-center justify-between mb-2">
-                <Eyebrow size="sm" className="!tracking-[0.14em] !text-white/40">Value at risk (backtest)</Eyebrow>
+                <Eyebrow size="sm" className="!tracking-[0.14em] !text-white/40">Value at risk</Eyebrow>
                 <UnitToggle
                   options={[{ value: 'pct', label: '%' }, { value: 'dollar', label: '$' }] as const}
                   value={varUnit}
@@ -469,29 +485,27 @@ export default function Investments() {
               </div>
               {risk.var_horizons.map(horizon => (
                 <div key={horizon.days} className="grid grid-cols-3 text-[12.5px] py-1 border-t border-white/[0.06]">
-                  <span className="text-white/70">{horizon.days}d</span>
+                  <span className="text-white/70">{HORIZON_NAMES[horizon.days]}</span>
                   <span className="text-right font-semibold tabular-nums">
                     {varUnit === 'pct'
                       ? fmtPct(horizon.var_95_pct)
-                      : (horizon.var_95_dollar === null ? '—' : `$${fmt(horizon.var_95_dollar)}`)}
+                      : `$${fmt(horizon.var_95_dollar)}`}
                   </span>
                   <span className="text-right font-semibold tabular-nums">
                     {varUnit === 'pct'
                       ? fmtPct(horizon.var_99_pct)
-                      : (horizon.var_99_dollar === null ? '—' : `$${fmt(horizon.var_99_dollar)}`)}
+                      : `$${fmt(horizon.var_99_dollar)}`}
                   </span>
                 </div>
               ))}
               <div className="text-[10px] text-white/40 mt-2">
-                Backtested from current holdings across {risk.var_data_points} days of price history
-                {risk.var_coverage_pct !== null && risk.var_coverage_pct < 99.5 && (
-                  <> · covers {risk.var_coverage_pct.toFixed(0)}% of portfolio value ({risk.var_excluded_tickers.join(', ')} excluded — no price history)</>
-                )}
+                Estimated from the volatility of today&rsquo;s holdings
+                {risk.left_out.length > 0 && <> · not counted: {risk.left_out.join(', ')}</>}
               </div>
             </Chip>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5 mb-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <StatTile
               label="Time-weighted return"
               value={<span className="text-[13.5px]">{fmtPct(risk.twr_pct)}</span>}
@@ -502,11 +516,6 @@ export default function Investments() {
               value={<span className="text-[13.5px]">{fmtPct(risk.mwr_pct)}</span>}
               hint="What you actually earned, includes your deposit/withdrawal timing"
             />
-          </div>
-
-          <div className="text-[10px] text-white/40 leading-relaxed">
-            Portfolio Sharpe is time-weighted return on total account equity (includes cash drag). It won&rsquo;t match the
-            Sharpe figures below, which cover held tickers only.
           </div>
         </GlassCard>
       )}
