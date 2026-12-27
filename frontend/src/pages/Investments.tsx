@@ -168,6 +168,8 @@ function buildSecurityAllocation(
 
 /* ── Screen ─────────────────────────────────────────────────────────────── */
 
+const gainColor = (gain: number | null) => (gain === null ? 'rgba(255,255,255,0.46)' : gain >= 0 ? '#b6ebcd' : '#f5b3a4')
+
 export default function Investments() {
   const { data: summary, loading: summaryLoading, refetch: refetchSummary } = useInvestmentsSummary()
   const { accounts, loading: holdingsLoading, refetch: refetchHoldings } = useInvestmentsHoldings()
@@ -523,18 +525,19 @@ export default function Investments() {
           ) : (
             <div className="overflow-x-auto soft-scrollbar">
               <div className="min-w-[860px]">
-                <div className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_190px] text-[10px] uppercase tracking-[0.1em] text-white/[0.36] font-bold px-5 py-2.5 border-b border-white/[0.08]">
+                <div className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_130px_90px] text-[10px] uppercase tracking-[0.1em] text-white/[0.36] font-bold px-5 py-2.5 border-b border-white/[0.08]">
                   <span>Ticker</span>
                   <span>Name</span>
                   <span className="text-right">Qty</span>
                   <span className="text-right">Price</span>
                   <span className="text-right">Value</span>
                   <span className="text-right">Gain</span>
+                  <span className="text-right">Gain %</span>
                 </div>
                 {account.positions.map((position, i) => (
                   <div
                     key={`${position.ticker ?? position.name ?? 'row'}-${i}`}
-                    className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_190px] text-[12.5px] px-5 py-[9px] border-b border-white/[0.06] last:border-0 row-hover-soft"
+                    className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_130px_90px] text-[12.5px] px-5 py-[9px] border-b border-white/[0.06] last:border-0 row-hover-soft"
                   >
                     <span className="font-bold">{position.ticker ?? '—'}</span>
                     <span className="text-white/70 truncate pr-3">{position.name ?? '—'}</span>
@@ -545,24 +548,13 @@ export default function Investments() {
                       {position.price !== null ? `$${fmt(position.price)}` : '—'}
                     </span>
                     <span className="text-right tabular-nums font-medium">${fmt(position.value)}</span>
-                    <span
-                      className="text-right tabular-nums font-semibold whitespace-nowrap pl-3"
-                      style={{
-                        color: position.gain === null
-                          ? 'rgba(255,255,255,0.46)'
-                          : position.gain >= 0 ? '#b6ebcd' : '#f5b3a4',
-                      }}
-                    >
-                      {position.gain === null ? '—' : (
-                        <>
-                          {position.gain >= 0 ? '+' : '−'}${fmt(Math.abs(position.gain))}
-                          {position.gain_pct !== null && (
-                            <span className="ml-1.5 font-medium opacity-60">
-                              {position.gain_pct >= 0 ? '+' : '−'}{Math.abs(position.gain_pct).toFixed(1)}%
-                            </span>
-                          )}
-                        </>
-                      )}
+                    <span className="text-right tabular-nums font-medium" style={{ color: gainColor(position.gain) }}>
+                      {position.gain === null ? '—' : `${position.gain >= 0 ? '+' : '−'}$${fmt(Math.abs(position.gain))}`}
+                    </span>
+                    <span className="text-right tabular-nums font-medium" style={{ color: gainColor(position.gain) }}>
+                      {position.gain === null || position.gain_pct === null
+                        ? '—'
+                        : `${position.gain_pct >= 0 ? '+' : '−'}${Math.abs(position.gain_pct).toFixed(1)}%`}
                     </span>
                   </div>
                 ))}
