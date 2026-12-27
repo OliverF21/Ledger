@@ -162,7 +162,7 @@ export default function OptimizationPreferencesPanel({ prefs, updatePrefs, onCha
   }
 
   const row = optimization.tickers.find(t => t.label)
-  const most = Math.floor(optimization.max_market_share_pct ?? 100)
+  const most = Math.round(optimization.max_market_share_pct ?? 100)
   const today = Math.min(Math.round(row?.current_weight_pct ?? 0), most)
   const share = Math.min(Math.round(prefs.market_share_pct ?? today), most)
   const limits = sectors.data.length + tickers.data.length

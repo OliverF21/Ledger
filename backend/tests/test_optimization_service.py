@@ -201,12 +201,18 @@ def test_market_ends_at_the_share_set_and_funds_do_not_move(new_db):
     assert data.max_market_share_pct == pytest.approx(100 - w["QQQ"], abs=0.01)
 
 
-def test_a_market_share_that_does_not_fit_is_explained(new_db):
+def test_a_market_share_that_does_not_fit_becomes_the_most_possible(new_db):
     db = new_db()
     seed(db, {"VOO": 5000, "QQQ": 5000, "KO": 1000}, market_share_pct=80)
     data = run(db)
-    assert data.objectives == [] and "VOO can be at most" in notes(data)
-    assert weights(data) == weights(data, "current")
+    assert data.objectives and "You set 80% in the S&P 500, but only 55% is possible" in notes(data)
+    assert weights(data)["VOO"] == pytest.approx(data.max_market_share_pct, abs=0.01)
+    assert weights(data)["QQQ"] == weights(data, "current")["QQQ"]
+
+    db.query(User).one().optimization_market_share_pct = 55  # where the slider ends: 54.55 rounded
+    db.commit()
+    data = run(db)
+    assert data.objectives and "You set" not in notes(data)
 
 
 def test_each_holding_shows_its_risk_and_what_its_expected_return_is_made_of(new_db):

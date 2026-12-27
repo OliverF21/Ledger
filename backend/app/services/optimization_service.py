@@ -154,11 +154,11 @@ def _read_portfolio(db: Session, lookback_days: int, least: int = 2) -> _Portfol
     wanted = [t for names in spellings.values() for t in names]
     dates, prices = price_matrix(db, wanted, end - timedelta(days=lookback_days), end)
     if not dates:
-        return _empty_result("No price history yet. It is downloaded once a day while Ledger is open.", notes=notes)
+        return _empty_result("No price history yet. It is downloaded in the background while Ledger is open.", notes=notes)
     priced = (~np.isnan(prices)).sum(axis=0)
     column = {key: max((wanted.index(t) for t in spellings[key]), key=lambda j: priced[j]) for key in dollars}
     if priced[column["VOO"]] < MIN_PRICED_DAYS:
-        return _empty_result(f"Waiting for {MIN_PRICED_DAYS} days of VOO prices. They are downloaded once a day while Ledger is open.", len(dates), notes)
+        return _empty_result(f"Waiting for {MIN_PRICED_DAYS} days of VOO prices. They are downloaded in the background while Ledger is open.", len(dates), notes)
 
     keys = [k for k in sorted(dollars) if priced[column[k]] >= MIN_PRICED_DAYS]
     short = [spellings[k][0] for k in sorted(dollars) if k not in keys]
@@ -295,14 +295,19 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
     gamma = 2 * float(DEFAULT_CONCENTRATION_STRENGTH if strength is None else strength)
 
     share = user.optimization_market_share_pct
-    most = 1 - held[[not moves and k != "VOO" for k, moves in zip(p.keys, a["movable"])]].sum()
+    most = float(1 - held[[not moves and k != "VOO" for k, moves in zip(p.keys, a["movable"])]].sum())
+    if share is not None:
+        share = float(share) / 100
+        if share > most + 0.005:  # a share saved before a fund was bought. Below that it is only rounding
+            notes.append(f"You set {share:.0%} in the S&P 500, but only {most:.0%} is possible because other funds keep their weight. {most:.0%} was used.")
+        share = min(share, most)
 
     exposure, sectors = build_sector_exposure_matrix(db, p.names)
     limits = _sector_limits(db)
     groups = [(c.sector, exposure[:, sectors.index(c.sector)] if c.sector in sectors else np.zeros(len(p.keys)),
                float(c.floor_pct) / 100, float(c.cap_pct) / 100) for c in limits]
     floor, ceiling = _ticker_limits(db, p, a["movable"], notes)
-    options = {"voo_share": None if share is None else float(share) / 100, "cap": cap, "gamma": gamma, "company": a["company"], "floor": floor, "ceiling": ceiling, "groups": groups}
+    options = {"voo_share": share, "cap": cap, "gamma": gamma, "company": a["company"], "floor": floor, "ceiling": ceiling, "groups": groups}
     inputs = (a["mu"], a["cov"], a["voo"], a["movable"], a["look"])
 
     try:
@@ -351,7 +356,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
     market = np.array([k == "VOO" for k in p.keys])
     fixed = np.where(a["movable"], 0, held)
     if share is not None:
-        fixed[market] = float(share) / 100
+        fixed[market] = share
     curve = frontier(fixed, a["movable"], a["mu"], a["cov"])
     suggested = stats(new) if solved else (None, None, None)
     set_limits = {c.sector: c for c in limits}
@@ -377,7 +382,7 @@ def build_optimization_suggestion(db: Session, *, lookback_days: int = DEFAULT_L
         position_cap_pct=round(cap * 100, 2),
         position_cap_used_pct=float(re.search(r"([\d.]+)% was used", loosened)[1]) if loosened else None,
         position_cap_note=loosened,
-        max_market_share_pct=round(float(most) * 100, 2),
+        max_market_share_pct=round(most * 100, 2),
         objectives=[ObjectiveResult("max_sharpe", rows, *suggested)] if solved else [],
         sector_breakdown=sector_breakdown,
         clip_log=[{"reason": note} for note in notes],

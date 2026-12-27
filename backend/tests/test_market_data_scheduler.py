@@ -12,7 +12,7 @@ import pytest  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
-from app.models import Base  # noqa: E402
+from app.models import Account, Base, Holding, Item, Security, User  # noqa: E402
 from app.scheduler import market_data_check_job, sync_market_data_job  # noqa: E402
 
 
@@ -80,6 +80,7 @@ def check(tmp_path, monkeypatch):
         market_data_check_job()
         return ran
 
+    run.db = database.SessionLocal
     return run
 
 
@@ -96,3 +97,29 @@ def test_a_missed_sync_runs_when_ledger_opens_and_only_once(check):
 def test_offline_leaves_sectors_alone_and_tries_again(check):
     assert check(datetime(2026, 3, 2, 9), online=False) == ["prices"]
     assert check(datetime(2026, 3, 2, 9, 15)) == ["prices", "sectors"]
+
+
+def test_a_new_holding_gets_its_prices_the_same_day_and_only_once(check):
+    assert check(datetime(2026, 3, 2, 9)) == ["prices", "sectors"]
+    db = check.db()
+    db.add(User(id=1, username="default_user"))
+    db.add(Item(id=1, user_id=1, item_id="i", access_token_encrypted="x"))
+    db.add(Account(id=1, item_id=1, plaid_account_id="a", name="Brokerage", type="investment"))
+    db.add(Security(id=1, plaid_security_id="s", ticker_symbol="UNKNOWN-TO-YAHOO", is_cash_equivalent=False))
+    db.add(Holding(account_id=1, security_id=1, quantity=1, institution_value=100))
+    db.commit()
+    db.close()
+    assert check(datetime(2026, 3, 2, 9, 15), online=False) == ["prices"]  # failed, so again
+    assert check(datetime(2026, 3, 2, 9, 30)) == ["prices", "sectors"]
+    assert check(datetime(2026, 3, 2, 9, 45)) == []  # also when Yahoo has no prices for it
+
+
+def test_syncing_holdings_moves_the_check_forward(monkeypatch):
+    import app.scheduler as scheduler_module
+
+    scheduler_module.check_market_data_soon()  # not running, as in tests and the MCP server: nothing happens
+    running = MagicMock(running=True)
+    monkeypatch.setattr(scheduler_module, "scheduler", running)
+    scheduler_module.check_market_data_soon()
+    job, when = running.modify_job.call_args.args[0], running.modify_job.call_args.kwargs["next_run_time"]
+    assert job == "sync_market_data" and 0 < (when - datetime.now()).total_seconds() <= 10

@@ -267,7 +267,7 @@ export default function OptimizerSection() {
   }
 
   const market = data.tickers.find(t => t.label)
-  const marketPct = Math.round(prefs.market_share_pct ?? market?.current_weight_pct ?? 0)
+  const marketPct = Math.round(Math.min(prefs.market_share_pct ?? market?.current_weight_pct ?? 0, data.max_market_share_pct ?? 100))
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-4 items-start">
