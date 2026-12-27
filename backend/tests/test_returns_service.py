@@ -181,3 +181,59 @@ def test_xirr_includes_withdrawal_on_last_snapshot_date(db_session, account):
 
     rate = build_mwr_xirr(db_session, [account.id], d0, d1)
     assert rate == pytest.approx(10.0, abs=0.5)
+
+
+def _transfer(db, account, day, amount):
+    db.add(InvestmentTransaction(
+        account_id=account.id, plaid_investment_transaction_id=f"t-{day}", name="x", type="cash",
+        subtype="deposit" if amount > 0 else "withdrawal", amount=-amount, quantity=0, date=day,
+    ))
+
+
+@pytest.mark.parametrize("dated", [-2, 0, 3])
+def test_a_deposit_into_a_nearly_empty_account_is_not_a_huge_return(db_session, account, dated):
+    start = date(2026, 1, 1)
+    for i in range(20):
+        _snapshot(db_session, account, start + timedelta(days=i), 1 if i < 10 else 10050)
+    _transfer(db_session, account, start + timedelta(days=10 + dated), 10000)
+    db_session.commit()
+    series = build_twr_series(db_session, [account.id], start, start + timedelta(days=19))
+    assert series[-1].growth_index == pytest.approx(1.0049, abs=1e-4)
+
+
+def test_an_unlabelled_deposit_into_a_nearly_empty_account_says_nothing(db_session, account):
+    start = date(2026, 1, 1)
+    for i, balance in enumerate([1, 1, 10000, 11000]):
+        _snapshot(db_session, account, start + timedelta(days=i), balance)
+    db_session.commit()
+    series = build_twr_series(db_session, [account.id], start, start + timedelta(days=3))
+    assert series[-1].growth_index == pytest.approx(1.1)
+
+
+def test_a_zero_balance_on_one_day_is_not_a_total_loss(db_session, account):
+    start = date(2026, 1, 1)
+    for i, balance in enumerate([10000, 10000, 0, 10500]):
+        _snapshot(db_session, account, start + timedelta(days=i), balance)
+    db_session.commit()
+    series = build_twr_series(db_session, [account.id], start, start + timedelta(days=3))
+    assert [p.growth_index for p in series] == pytest.approx([1, 1, 1.05])
+
+
+def test_money_that_left_for_one_day_is_no_gain_or_loss(db_session, account):
+    start = date(2026, 1, 1)
+    for i, balance in enumerate([10000, 10000, 0, 20000, 20000]):
+        _snapshot(db_session, account, start + timedelta(days=i), balance)
+    _transfer(db_session, account, start + timedelta(days=2), -10000)
+    _transfer(db_session, account, start + timedelta(days=3), 20000)
+    db_session.commit()
+    series = build_twr_series(db_session, [account.id], start, start + timedelta(days=4))
+    assert series[-1].growth_index == pytest.approx(1.0)
+
+
+def test_a_real_loss_of_everything_still_counts(db_session, account):
+    start = date(2026, 1, 1)
+    for i, balance in enumerate([10000, 0, 0]):
+        _snapshot(db_session, account, start + timedelta(days=i), balance)
+    db_session.commit()
+    series = build_twr_series(db_session, [account.id], start, start + timedelta(days=2))
+    assert series[-1].growth_index == 0

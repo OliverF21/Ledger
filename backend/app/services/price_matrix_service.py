@@ -11,11 +11,7 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 from app.models import Holding, MarketPrice, Security
-from app.services.investment_service import (
-    _investment_accounts,
-    account_gross_holdings,
-    scaled_holding_market_value,
-)
+from app.services.investment_service import _investment_accounts, account_gross_holdings
 
 
 def priceable_tickers(db: Session, tickers: list[str], start: date, end: date) -> list[str]:
@@ -118,7 +114,8 @@ def price_returns(prices: np.ndarray) -> np.ndarray:
 def current_dollar_values(
     db: Session, account_ids: list[int], tickers: list[str], *, exclude_crypto: bool = False
 ) -> dict[str, float]:
-    """Current market value per ticker, in dollars."""
+    """Current market value per ticker, in dollars. With margin it is scaled down to the user's own money. It is never scaled
+    up: a balance above the holdings is cash that is not invested, or something without a ticker."""
     accounts_by_id = {a.id: a for a in _investment_accounts(db) if a.id in account_ids}
     holdings = (
         db.query(Holding)
@@ -138,11 +135,11 @@ def current_dollar_values(
     gross_by_account = account_gross_holdings(holdings)
     value_by_ticker: dict[str, float] = {t: 0.0 for t in tickers}
     for h in holdings:
-        value = scaled_holding_market_value(h, accounts_by_id[h.account_id], gross_by_account)
+        value, gross = float(h.institution_value or 0), gross_by_account[h.account_id]
         crypto = crypto_by_account.get(h.account_id, 0.0)
         balance = float(accounts_by_id[h.account_id].current_balance or 0)
-        if crypto and gross_by_account[h.account_id] > 0:
-            net = balance - crypto if balance > crypto else gross_by_account[h.account_id]
-            value = float(h.institution_value or 0) * net / gross_by_account[h.account_id]
+        if gross > 0:
+            net = balance - crypto if not crypto or balance > crypto else gross
+            value *= min(net / gross, 1.0)
         value_by_ticker[h.security.ticker_symbol] += value
     return value_by_ticker

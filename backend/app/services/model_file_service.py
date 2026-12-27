@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import sys
 import tempfile
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -26,6 +27,10 @@ NAME = "ledger_model.json"
 VERSION = 1
 CHECK_EVERY_SECONDS = 7 * 24 * 3600
 MAX_BYTES = 10_000_000  # the file is about 350 KB
+# Wide on purpose: they stop a broken file, not an unusual month. One value outside refuses the whole file
+PREMIUM, CASH = (0.0, 0.2), (-0.05, 0.3)  # a year
+BETA, TILT = (-10, 10), (-2, 2)
+SHARE, SHARES = (-1.5, 1.5), 1.5  # of a fund: one holding or industry, and all of them together
 
 
 def shipped_path() -> Path:
@@ -42,24 +47,54 @@ def _checked_path() -> Path:
     return app_data_dir() / "ledger_model.checked"
 
 
+def _check_number(value, limits: tuple[float, float], name: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{name} is not a number")
+    if not limits[0] <= value <= limits[1]:
+        raise ValueError(f"{name} is {value}, which cannot be right")
+
+
+def _check_scores(entry, name: str) -> None:
+    for key, limits in (("beta", BETA), ("tilt", TILT)):
+        if entry[key] is not None:  # None: the model has no score for it
+            _check_number(entry[key], limits, f"{key} of {name}")
+
+
 def validate(model) -> dict:
-    """Return `model` if it has everything the optimizer reads, otherwise raise ValueError."""
+    """Return `model` if it has everything the optimizer reads, with believable values, otherwise raise ValueError."""
     if not isinstance(model, dict) or model.get("version") != VERSION:
         raise ValueError("not a version 1 model file")
-    for key in ("premium", "cash"):
-        if not isinstance(model.get(key), (int, float)):
-            raise ValueError(f"{key} is missing")
+    _check_number(model.get("premium"), PREMIUM, "premium")
+    _check_number(model.get("cash"), CASH, "cash")
     for key in ("stocks", "funds", "same_company"):
         if not isinstance(model.get(key), dict):
             raise ValueError(f"{key} is missing")
-    for entry in model["stocks"].values():
+    if not all(isinstance(name, str) for name in model["same_company"].values()):
+        raise ValueError("same_company is not a list of names")
+    for ticker, entry in model["stocks"].items():
         if not {"beta", "tilt", "industry"} <= set(entry):
             raise ValueError("a stock lacks a field")
-    for entry in model["funds"].values():
+        _check_scores(entry, ticker)
+        if not isinstance(entry["industry"], (str, type(None))):
+            raise ValueError(f"industry of {ticker} is not a name")
+    for ticker, entry in model["funds"].items():
         if not {"beta", "tilt", "holdings", "industries"} <= set(entry):
             raise ValueError("a fund lacks a field")
+        _check_scores(entry, ticker)
+        for key in ("holdings", "industries"):
+            if not isinstance(entry[key], dict):
+                raise ValueError(f"{key} of {ticker} are missing")
+            for name, share in entry[key].items():
+                _check_number(share, SHARE, f"{name} in {ticker}")
+            _check_number(sum(entry[key].values()), (-SHARES, SHARES), f"the sum of {key} of {ticker}")
     date.fromisoformat(model.get("as_of") or "")
     return model
+
+
+def _from_the_future(model: dict) -> bool:
+    """Such a file would look newer than every correct one after it. One day is allowed for time zones. Only for downloads:
+    on a computer whose clock is behind, the shipped file must still work."""
+    return date.fromisoformat(model["as_of"]) > date.today() + timedelta(days=1)
 
 
 def _read(path: Path) -> dict | None:
@@ -74,7 +109,10 @@ def _read(path: Path) -> dict | None:
 
 def load() -> dict | None:
     """The newest valid model file, downloaded or shipped. None only if neither can be read."""
-    files = [m for m in (_read(downloaded_path()), _read(shipped_path())) if m]
+    downloaded = _read(downloaded_path())
+    if downloaded and _from_the_future(downloaded):
+        downloaded = None
+    files = [m for m in (downloaded, _read(shipped_path())) if m]
     return max(files, key=lambda m: m["as_of"]) if files else None
 
 
@@ -89,6 +127,8 @@ def refresh(force: bool = False) -> bool:
         if len(response.content) > MAX_BYTES:
             raise ValueError("the file is far too large")
         new = validate(json.loads(response.content))
+        if _from_the_future(new):
+            raise ValueError(f"the file is dated {new['as_of']}")
         current = load()
         checked.touch()
         if current and new["as_of"] < current["as_of"]:

@@ -26,6 +26,7 @@ from app.models import Account, BalanceSnapshot, InvestmentTransaction, Security
 
 EXTERNAL_CASH_FLOW_TYPES = ("cash", "transfer")
 SETTLEMENT_DAYS = 5  # how far a deposit's date may be from the day it shows in the balance
+TINY = 0.01  # of the balance before or after. A return on less money than this says nothing
 LARGE_FLOW = 0.05  # of the balance. Smaller ones cannot be told apart from the market moving
 
 # Plaid's investment_transaction_type is a coarse enum: dividends, interest,
@@ -165,6 +166,14 @@ def _add_rebuilt(db: Session, balances: dict[int, dict[date, float]], today: dat
         balances[i] |= {d: v for d, v in r.values.items() if d >= start}
 
 
+def _without_gaps(own: dict[date, float]) -> dict[date, float]:
+    """Without a balance of 0 on a single recorded day between two others that are not 0: the bank did not report it. If the
+    money really left and came back, its withdrawal and deposit cancel out on the next day."""
+    days = sorted(own)
+    gaps = {d for before, d, after in zip(days, days[1:], days[2:]) if own[d] == 0 and own[before] and own[after]}
+    return {d: v for d, v in own.items() if d not in gaps}
+
+
 def _valuations(db: Session, account_ids: list[int], end: date, live: bool) -> list[Valuation]:
     """One row per recorded day, over the whole history. Worked out per account, because accounts are recorded on different
     days: one that is missing keeps its last balance, and one that is linked later comes in as new money, not as a gain.
@@ -179,6 +188,7 @@ def _valuations(db: Session, account_ids: list[int], end: date, live: bool) -> l
             balances.setdefault(account.id, {})[end] = float(account.current_balance)
     if not balances:
         return []
+    balances = {account_id: _without_gaps(own) for account_id, own in balances.items()}
     recorded_from = {account_id: min(own) for account_id, own in balances.items()}
     if live:
         _add_rebuilt(db, balances, end)
@@ -202,9 +212,9 @@ def _valuations(db: Session, account_ids: list[int], end: date, live: bool) -> l
             placed[d] = placed.get(d, 0.0) + flow.amount
             flows.setdefault(d, []).append(flow)
             # Modified Dietz: money counts for the part of the period it was there. A deposit from the start of its day,
-            # a withdrawal until the end of it
-            present = (d - flow.date).days + (1 if flow.amount > 0 else 0)
-            weighted[d] = weighted.get(d, 0.0) + flow.amount * min(max(present / (d - before[d]).days, 0.0), 1.0)
+            # a withdrawal until the end of it. One that the balance shows before its date came in on the day it shows
+            present = max((d - flow.date).days, 0) + (1 if flow.amount > 0 else 0)
+            weighted[d] = weighted.get(d, 0.0) + flow.amount * min(present / (d - before[d]).days, 1.0)
 
     out: list[Valuation] = []
     total = 0.0
@@ -234,7 +244,7 @@ def build_performance(db: Session, account_ids: list[int], start: date, end: dat
     for before, now in zip(window, window[1:]):
         flow = sum(f.amount for f in now.flows)
         deposits += flow
-        if now.invested > 0:
+        if now.invested > TINY * max(before.total, now.total, 0.0):
             growth *= 1 + (now.total - flow - before.total) / now.invested
         points.append(TWRPoint(now.date, growth))
     recorded_from = next((v.date for v in window if v.recorded), window[-1].date)

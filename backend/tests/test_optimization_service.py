@@ -12,9 +12,9 @@ import pytest  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
-from app.models import Base, SectorConstraint, TickerConstraint, User  # noqa: E402
+from app.models import Account, Base, SectorConstraint, TickerConstraint, User  # noqa: E402
 from app.services import model_file_service  # noqa: E402
-from app.services.optimization_service import build_optimization_suggestion  # noqa: E402
+from app.services.optimization_service import build_current_risk, build_optimization_suggestion  # noqa: E402
 from tests.optimizer_fixtures import MODEL, seed  # noqa: E402
 
 
@@ -101,6 +101,20 @@ def test_crypto_changes_nothing_even_a_coin_named_like_a_stock(new_db):
     assert [w.current_dollar for w in first.tickers] == [w.current_dollar for w in second.tickers]
     assert first.current_volatility_pct == second.current_volatility_pct
     assert "Crypto is not included" in notes(second)
+
+
+@pytest.mark.parametrize("crypto", [{}, {"BTC-USD": 3000}])
+@pytest.mark.parametrize("extra, scale", [(10_000, 1.0), (-2_000, 0.8)])  # cash that is not invested, and margin
+def test_cash_does_not_inflate_the_dollars_but_margin_lowers_them(new_db, crypto, extra, scale):
+    db = new_db()
+    seed(db, {**BOOK, **crypto}, types={t: "cryptocurrency" for t in crypto})
+    account = db.query(Account).one()
+    account.current_balance = float(account.current_balance) + extra
+    db.commit()
+    data = run(db)
+    assert {w.ticker: w.current_dollar for w in data.tickers} == pytest.approx({t: v * scale for t, v in BOOK.items()})
+    assert sum(w.suggested_dollar for w in data.tickers) == pytest.approx(10_000 * scale, abs=0.1)
+    assert build_current_risk(db).value == pytest.approx(10_000 * scale)
 
 
 def test_no_voo_held(new_db):
