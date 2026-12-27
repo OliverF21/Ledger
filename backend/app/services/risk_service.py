@@ -102,7 +102,7 @@ def build_risk_metrics(db: Session, *, lookback_days: int = 365) -> RiskMetricsD
         "portfolio_value_used": round(risk.value, 2) if risk else None,
     }
 
-    twr_series = build_twr_series(db, account_ids, start, end)
+    twr_series = build_twr_series(db, account_ids, start, end, live=True)
     past = dict.fromkeys(("max_drawdown_pct", "drawdown_duration_days", "cagr_pct", "twr_pct", "mwr_pct"))
     if len(twr_series) >= MIN_DATA_POINTS:
         first, last = twr_series[0].growth_index, twr_series[-1].growth_index
@@ -112,6 +112,6 @@ def build_risk_metrics(db: Session, *, lookback_days: int = 365) -> RiskMetricsD
             "drawdown_duration_days": days,
             "cagr_pct": _round(build_cagr(twr_series)),
             "twr_pct": _round((last / first - 1) * 100 if first else None),
-            "mwr_pct": _round(build_mwr_xirr(db, account_ids, start, end)),
+            "mwr_pct": _round(build_mwr_xirr(db, account_ids, start, end, live=True)),
         }
     return RiskMetricsData(lookback_days=lookback_days, as_of=end.isoformat(), data_points=len(twr_series), **today, **past)

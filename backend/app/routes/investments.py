@@ -21,8 +21,7 @@ from app.models import Account, Holding, InvestmentTransaction, Item, Security
 from app.plaid_service import PlaidService
 from app.security import decrypt_token
 from app.services.investment_service import (
-    _build_investment_history,
-    _history_change,
+    build_investment_history,
     account_gross_holdings,
     investment_net_equity_total,
     scaled_holding_market_value,
@@ -136,10 +135,26 @@ class HistoryPoint(BaseModel):
     total: float
 
 
-class HistoryResponse(BaseModel):
-    snapshots: list[HistoryPoint]
+class ComparisonPointResponse(BaseModel):
+    date: str
+    portfolio_pct: float
+    sp500_pct: float
+
+
+class ComparisonResponse(BaseModel):
+    since: str
     change_amount: float
     change_pct: float
+    sp500_pct: float
+    points: list[ComparisonPointResponse]
+
+
+class HistoryResponse(BaseModel):
+    snapshots: list[HistoryPoint]
+    change_amount: float  # deposits and withdrawals do not count
+    change_pct: float
+    basis: str  # "recorded" or "todays_holdings"
+    comparison: Optional[ComparisonResponse]  # with the S&P 500
 
 
 @router.get("/history", response_model=HistoryResponse)
@@ -153,14 +168,17 @@ async def get_history(months: int = Query(6, ge=1, le=24), db: Session = Depends
         accounts = _investment_accounts(db)
         account_ids = [a.id for a in accounts]
         live_total = investment_net_equity_total(accounts)
-        points = _build_investment_history(
-            db, account_ids=account_ids, months=months, live_total=live_total
-        )
-        change_amount, change_pct = _history_change(points)
+        history = build_investment_history(db, account_ids=account_ids, months=months, live_total=live_total)
+        c = history.comparison
         return HistoryResponse(
-            snapshots=[HistoryPoint(date=p.date, total=p.total) for p in points],
-            change_amount=change_amount,
-            change_pct=change_pct,
+            snapshots=[HistoryPoint(date=p.date, total=p.total) for p in history.points],
+            change_amount=history.change_amount,
+            change_pct=history.change_pct,
+            basis=history.basis,
+            comparison=c and ComparisonResponse(
+                **{k: v for k, v in vars(c).items() if k != "points"},
+                points=[ComparisonPointResponse(**vars(p)) for p in c.points],
+            ),
         )
     except Exception as e:
         log_and_raise(e)
