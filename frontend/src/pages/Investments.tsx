@@ -11,7 +11,7 @@ import {
   type ComparisonPoint,
 } from '../hooks/useInvestments'
 import {
-  Eyebrow, GlassCard, Chip, StatTile, ChangeBadge, Tag, SegmentedToggle, UnitToggle,
+  Eyebrow, GlassCard, ChangeBadge, Tag, SegmentedToggle,
   EmptyState, LoadingRow,
 } from '../components/ui/primitives'
 import { AreaLineChart, Donut, DonutLegend, type AreaLineHover, type DonutSlice } from '../components/ui/charts'
@@ -70,8 +70,6 @@ function fmtPct(n: number | null, digits = 2): string {
   if (n === null) return '—'
   return `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}%`
 }
-
-const HORIZON_NAMES: Record<number, string> = { 1: '1 day', 5: '1 week', 21: '1 month' }
 
 function formatSecurityType(t: string | null): string {
   if (!t || t.toLowerCase() === 'other') return 'Miscellaneous'
@@ -178,12 +176,11 @@ export default function Investments() {
   const lookbackDays = historyRange === '6M' ? 182 : 365
   const { transactions, loading: txnsLoading } = useInvestmentTransactions(historyMonths)
   const { data: history } = useInvestmentsHistory(historyMonths)
-  const { data: risk, loading: riskLoading } = useInvestmentsRisk(lookbackDays)
+  const { data: risk } = useInvestmentsRisk(lookbackDays)
   const [allocationView, setAllocationView] = useState<AllocationView>('security')
   const [activeSlice, setActiveSlice] = useState<number | null>(null)
   const [activityExpanded, setActivityExpanded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [varUnit, setVarUnit] = useState<'pct' | 'dollar'>('pct')
   const [hoverPoint, setHoverPoint] = useState<AreaLineHover | null>(null)
   const [compare, setCompare] = useState(false)
   const [hoverCompare, setHoverCompare] = useState<ComparisonPoint | null>(null)
@@ -422,6 +419,21 @@ export default function Investments() {
               { key: 'confidence', name: 'Confidence', value: '95%' },
             ]}
           />
+          {risk && risk.max_drawdown_pct !== null && (
+            <>
+              <Divider />
+              <BreakdownColumn
+                label="Max drawdown"
+                hint="Your largest drop from a high point in this range. Deposits and withdrawals are not counted."
+                total={fmtPct(risk.max_drawdown_pct, 1)}
+                labelWidth={72}
+                rows={[
+                  { key: 'length', name: 'Lasted', value: risk.drawdown_duration_days === null ? '—' : `${risk.drawdown_duration_days} days` },
+                  { key: 'range', name: 'Range', value: rangeName },
+                ]}
+              />
+            </>
+          )}
         </div>
 
         {/* `right-14` matches section `pr-14`. Absolute `right-0` ignores that
@@ -492,81 +504,6 @@ export default function Investments() {
           </Donut>
         </div>
       </section>
-
-      {/* ── Risk & performance ─────────────────────────────────────────── */}
-      {!riskLoading && risk && risk.data_points >= 5 && (
-        <GlassCard className="px-5 py-[18px]">
-          <div className="flex items-start justify-between gap-4 mb-3.5">
-            <div>
-              <div className="text-[13px] font-bold">Risk &amp; performance</div>
-              <div className="text-[11px] text-white/[0.44] mt-[3px]">
-                Trailing {risk.lookback_days} days · time-weighted return basis
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 mb-3.5">
-            <StatTile label="Max drawdown" value={fmtPct(risk.max_drawdown_pct)} tone="negative" />
-            <StatTile
-              label="CAGR"
-              value={fmtPct(risk.cagr_pct)}
-              tone={risk.cagr_pct !== null && risk.cagr_pct < 0 ? 'negative' : 'positive'}
-            />
-          </div>
-
-          {risk.var_horizons.length > 0 && (
-            <Chip className="px-3 py-2.5 mb-3.5">
-              <div className="flex items-center justify-between mb-2">
-                <Eyebrow size="sm" className="!tracking-[0.14em] !text-white/40">Value at risk</Eyebrow>
-                <UnitToggle
-                  options={[{ value: 'pct', label: '%' }, { value: 'dollar', label: '$' }] as const}
-                  value={varUnit}
-                  onChange={setVarUnit}
-                />
-              </div>
-              <div className="grid grid-cols-3 text-[12px] text-white/[0.44] pb-1.5">
-                <span>Horizon</span>
-                <span className="text-right">95%</span>
-                <span className="text-right">99%</span>
-              </div>
-              {risk.var_horizons.map(horizon => (
-                <div key={horizon.days} className="grid grid-cols-3 text-[12.5px] py-1 border-t border-white/[0.06]">
-                  <span className="text-white/70">{HORIZON_NAMES[horizon.days]}</span>
-                  <span className="text-right font-semibold tabular-nums">
-                    {varUnit === 'pct'
-                      ? fmtPct(horizon.var_95_pct)
-                      : `$${fmt(horizon.var_95_dollar)}`}
-                  </span>
-                  <span className="text-right font-semibold tabular-nums">
-                    {varUnit === 'pct'
-                      ? fmtPct(horizon.var_99_pct)
-                      : `$${fmt(horizon.var_99_dollar)}`}
-                  </span>
-                </div>
-              ))}
-              <div className="text-[10px] text-white/40 mt-2">
-                Estimated from the volatility of today&rsquo;s holdings
-                {risk.left_out.length > 0 && <> · not counted: {risk.left_out.join(', ')}</>}
-              </div>
-            </Chip>
-          )}
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <StatTile
-              label="Time-weighted return"
-              value={<span className="text-[13.5px]">{fmtPct(risk.twr_pct)}</span>}
-              hint="Strategy performance, excludes deposit/withdrawal timing"
-            />
-            <StatTile
-              label="Money-weighted return (XIRR)"
-              value={<span className="text-[13.5px]">{fmtPct(risk.mwr_pct)}</span>}
-              hint="What you actually earned, includes your deposit/withdrawal timing"
-            />
-          </div>
-        </GlassCard>
-      )}
-
-      <OptimizerSection />
 
       {/* ── Per-account holdings ───────────────────────────────────────── */}
       {!holdingsLoading && accounts.map(account => (
@@ -682,6 +619,8 @@ export default function Investments() {
           ))
         )}
       </GlassCard>
+
+      <OptimizerSection />
     </div>
   )
 }
