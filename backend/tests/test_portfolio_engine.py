@@ -98,6 +98,16 @@ def test_second_share_class_is_a_stock_and_shares_one_limit(returns):
     assert w[0] + w[1] + 0.2 * 0.08 < 0.30 + 1e-6
 
 
+def test_share_classes_share_one_limit_when_one_has_its_own(returns):
+    two = engine.assemble(["AAA", "AAAB", "BBB", "NEW", "VOO"], returns[:, [0, 1, 2, 3, 5]], MODEL)
+    for own in (0, 1):
+        ceiling = np.full(5, np.nan)
+        ceiling[own] = 0.05
+        w, solved, notes = engine.suggest(np.full(5, 0.2), two["mu"], two["cov"], *parts(two), cap=0.30, company=two["company"], ceiling=ceiling)
+        assert solved and notes == [] and w[own] < 0.05 + 1e-6
+        assert w[0] + w[1] + 0.2 * 0.08 < 0.30 + 1e-6
+
+
 def test_limits_per_ticker(a):
     floor, ceiling = np.full(6, np.nan), np.full(6, np.nan)
     floor[1], ceiling[0] = 0.12, 0.05
