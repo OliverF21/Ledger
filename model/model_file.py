@@ -24,6 +24,11 @@ SAME_COMPANY = {"GOOG": "GOOGL", "BRK-A": "BRK-B", "FOX": "FOXA", "NWS": "NWSA",
                 "UA": "UAA", "LBRDA": "LBRDK", "FWONA": "FWONK", "CWEN-A": "CWEN", "MOG-B": "MOG-A", "UHAL": "UHAL-B"}
 
 
+def same_company(stocks):
+    """SAME_COMPANY, turned around where the model has only the other class: the index file keeps the larger one each month."""
+    return dict((b, a) if a in stocks and b not in stocks else (a, b) for a, b in SAME_COMPANY.items())
+
+
 def clean(ticker):
     return str(ticker).strip().upper().replace(".", "-").replace(" ", "-")
 
@@ -41,17 +46,18 @@ def build(er, etf, holdings, industries, premium, cash):
               for r in now.itertuples() if pd.notna(r.beta)}
     for t, i in label.items():  # known companies without a score (foreign, too new): stocks all the same
         stocks.setdefault(t, {"beta": None, "tilt": None, "industry": i})
+    same = same_company(stocks)
     funds = {}
     for t, h in holdings.groupby("fund"):
         h = h.assign(ticker=h["ticker"].map(clean)).groupby("ticker")["weight"].sum().sort_values(ascending=False)
         row = etf.loc[t] if t in etf.index else {}
-        groups = h.groupby(lambda x: label.get(x) or label.get(SAME_COMPANY.get(x)) or "Unknown").sum()
+        groups = h.groupby(lambda x: label.get(x) or label.get(same.get(x)) or "Unknown").sum()
         ok = pd.notna(row.get("beta")) and pd.notna(row.get("alpha"))
         funds[t] = {"beta": number(row["beta"]) if ok else None, "tilt": number(12 * row["alpha"]) if ok else None,
                     "holdings": {k: number(v) for k, v in h[h >= SMALLEST].items()},
                     "industries": {k: number(v) for k, v in groups[groups >= SMALLEST].items()}}
     return {"version": VERSION, "as_of": f"{date:%Y-%m-%d}", "premium": number(premium), "cash": number(cash),
-            "same_company": SAME_COMPANY, "stocks": stocks, "funds": funds}
+            "same_company": same, "stocks": stocks, "funds": funds}
 
 
 def read(path=FILE):

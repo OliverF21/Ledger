@@ -62,9 +62,10 @@ class User(Base):
     # Note: _ensure_columns()'s ALTER TABLE ADD COLUMN carries no DEFAULT clause, so these land
     # NULL on existing rows despite the default= below (which only applies to newly-inserted rows) —
     # callers must coalesce NULL to the documented default themselves, not assume the ORM default has taken effect.
-    optimization_advanced_enabled = Column(Boolean, nullable=False, default=False)
+    optimization_advanced_enabled = Column(Boolean, nullable=False, default=False)  # not used any more; kept because existing databases have it
     optimization_position_cap_pct = Column(Numeric(5, 2), nullable=False, default=10.0)
     optimization_concentration_strength = Column(Numeric(3, 2), nullable=False, default=0.5)
+    optimization_market_share_pct = Column(Numeric(5, 2), nullable=True)  # NULL = keep today's share
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -356,7 +357,10 @@ class MarketPrice(Base):
     id = Column(Integer, primary_key=True)
     ticker = Column(String(32), nullable=False)
     price_date = Column(Date, nullable=False)
-    close_price = Column(Numeric(19, 6), nullable=False)
+    close_price = Column(Numeric(19, 6), nullable=False)  # dividends and splits taken out: for returns
+    # For what a holding was worth on that day. Empty until the first sync after the update that added them
+    actual_close = Column(Numeric(19, 6), nullable=True)  # only splits taken out
+    split_factor = Column(Numeric(19, 6), nullable=True)  # today's shares per share of that day
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

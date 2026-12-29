@@ -56,6 +56,10 @@ jobs:
           npm ci
           npm run build
 
+      - name: Ship the newest model file
+        shell: bash
+        run: cp model/data/ledger_model.json backend/app/data/ledger_model.json
+
       - name: Bundle backend (PyInstaller)
         working-directory: backend
         run: |

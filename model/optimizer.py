@@ -179,10 +179,10 @@ def assemble(tickers, returns, model, stocks=()):
             "movable": movable, "look": look, "company": company, "source": source}
 
 
-def company_limit(inside, total, cap):
+def company_limit(inside, total, cap, least=0.0):
     """The lowest limit per company, at least `cap`, that leaves enough room for `total` in stocks. inside = what the fixed
-    funds already hold of each company."""
-    room = lambda c: np.maximum(c - inside, 0).sum()
+    funds already hold of each company, least = room a company always has, from your own limit on one of its share classes."""
+    room = lambda c: np.maximum(c - inside, least).sum()
     if room(cap) >= total * 1.02:  # 2% slack, so the optimizer still has a choice
         return cap
     low, high = cap, 1.0 + inside.max()
@@ -203,7 +203,7 @@ def suggest(held, mu, cov, voo, movable, look, voo_share=None, cap=CAP, gamma=GA
     look       look[i, j] = share of holding j that is really company i: 1 on the diagonal, and a fund's weights in its column
     voo_share  the share you want in VOO; today's when left out
     max_trade  most to sell, as a share of the portfolio
-    company    a name per holding: two share classes with the same name share one limit
+    company    a name per holding: two share classes with the same name share one limit, also when one has its own ceiling
     floor, ceiling  your own limits per holding, as a share of everything; NaN = none. A ceiling replaces the company limit
     groups     [(name, share of each holding in the group, low, high)], such as sector limits. Fixed holdings count
     Returns (weights, solved, notes). When solved is False the weights are today's and there is no suggestion."""
@@ -228,19 +228,22 @@ def suggest(held, mu, cov, voo, movable, look, voo_share=None, cap=CAP, gamma=GA
     names = [str(i) for i in who] if company is None else [str(company[i]) for i in who]
     own = np.full(len(who), np.nan) if ceiling is None else np.asarray(ceiling, float)[who]
     free = np.isnan(own)
-    lines = np.array([j for j, x in enumerate(names) if free[j] and names.index(x) == j], int)  # one line per company
+    seen = [x if f else None for x, f in zip(names, free)]
+    lines = np.array([j for j, x in enumerate(seen) if x is not None and seen.index(x) == j], int)  # one line per company
+    # what your own ceilings allow in the other share classes of each of those companies
+    beside = np.array([sum(own[i] for i, x in enumerate(names) if x == names[j] and not free[i]) for j in lines])
     limit = cap
     if len(lines):
-        limit = company_limit(inside[lines], total - own[~free].sum(), cap)
+        limit = company_limit(inside[lines], total - (own[~free].sum() - beside.sum()), cap, beside)
     if limit > cap + 1e-9:
         notes.append(f"the {cap:.0%} limit per company leaves too little room for {total:.0%} in {len(lines)} companies, so {limit:.1%} was used")
     upper = np.where(free, np.maximum(limit - inside, 0), own)
     lower = np.zeros(len(who)) if floor is None else np.nan_to_num(np.asarray(floor, float)[who])
     rows = []
-    for j in lines:
-        same = np.array([x == names[j] for x in names]) & free
+    for j, other in zip(lines, beside):
+        same = np.array([x == names[j] for x in names])
         if same.sum() > 1:
-            rows.append((same.astype(float), -np.inf, upper[j]))
+            rows.append((same.astype(float), -np.inf, max(upper[j], other)))
     for _, part, low, high in groups:
         already = np.asarray(part, float) @ new
         rows.append((np.asarray(part, float)[who], low - already, high - already))

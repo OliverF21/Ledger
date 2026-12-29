@@ -259,8 +259,9 @@ def sync_investments(db: Session, item: Item) -> dict:
             holdings_removed += 1
 
     db.commit()
-
     sync_investment_transactions(db, item, access_token, investment_account_ids, security_id_map)
+    from app.scheduler import check_market_data_soon
+    check_market_data_soon()
 
     return {"holdings_upserted": holdings_upserted, "holdings_removed": holdings_removed}
 

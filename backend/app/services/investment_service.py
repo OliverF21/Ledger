@@ -4,14 +4,16 @@ Shared investment analytics helpers for the MCP server and API.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.analytics_shared import CATEGORY_COLORS
-from app.models import Account, BalanceSnapshot, Holding, Item, MarketPrice
+from app.models import Account, Holding, Item, MarketPrice
+from app.services.returns_service import Performance, build_performance
 
 
 def investment_net_equity_total(accounts: list[Account]) -> float:
@@ -171,8 +173,7 @@ def build_investment_performance(
             )
         )
 
-    history = _build_investment_history(db, account_ids=account_ids, months=months, live_total=total_value)
-    change_amount, change_pct = _history_change(history)
+    history = build_investment_history(db, account_ids=account_ids, months=months, live_total=total_value)
     last_synced = max((account.item.last_synced_at for account in accounts if account.item.last_synced_at), default=None)
 
     return InvestmentPerformanceData(
@@ -183,11 +184,11 @@ def build_investment_performance(
         account_count=len(accounts),
         position_count=len(holdings),
         last_synced_at=last_synced.isoformat() if last_synced else None,
-        change_amount=change_amount,
-        change_pct=change_pct,
+        change_amount=history.change_amount,
+        change_pct=history.change_pct,
         allocation=allocation,
         top_positions=top_position_items,
-        history=history,
+        history=history.points,
     )
 
 
@@ -206,45 +207,60 @@ def _investment_accounts(db: Session) -> list[Account]:
     )
 
 
-def _history_cutoff(months: int) -> date:
-    today = date.today()
-    months = max(1, min(int(months), 24))
-    cutoff_year = today.year - (months // 12)
-    cutoff_month = today.month - (months % 12)
-    if cutoff_month <= 0:
-        cutoff_month += 12
-        cutoff_year -= 1
-    return date(cutoff_year, cutoff_month, 1)
+MIN_COMPARED_DAYS = 5  # recorded days before a comparison with the S&P 500 says anything
 
 
-def _snapshot_history(
-    db: Session,
-    *,
-    account_ids: list[int],
-    cutoff: date,
-) -> list[InvestmentHistoryPointData]:
-    rows = (
-        db.query(
-            BalanceSnapshot.snapshot_date,
-            func.sum(BalanceSnapshot.balance).label("total"),
-        )
-        .filter(
-            BalanceSnapshot.account_id.in_(account_ids),
-            BalanceSnapshot.snapshot_date >= cutoff,
-        )
-        .group_by(BalanceSnapshot.snapshot_date)
-        .order_by(BalanceSnapshot.snapshot_date.asc())
+@dataclass(frozen=True)
+class ComparisonPoint:
+    date: str
+    portfolio_pct: float
+    sp500_pct: float
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """The portfolio against the S&P 500, over days Ledger recorded or could rebuild from the transactions. Deposits and withdrawals do not count."""
+    since: str
+    recorded_from: str | None  # days before it are rebuilt
+    change_amount: float
+    change_pct: float
+    sp500_pct: float
+    points: list[ComparisonPoint]
+
+
+@dataclass(frozen=True)
+class InvestmentHistory:
+    points: list[InvestmentHistoryPointData]
+    change_amount: float  # without deposits and withdrawals
+    change_pct: float
+    # "recorded": the balances Ledger saw. "todays_holdings": what today's holdings would have done, when Ledger has not
+    # recorded the whole window and the transactions do not add up either
+    basis: str
+    recorded_from: str | None  # days before it are rebuilt from the transactions. None: no such days
+    comparison: Comparison | None
+
+
+def _compare_with_market(db: Session, performance: Performance | None) -> Comparison | None:
+    if performance is None or len(performance.points) < MIN_COMPARED_DAYS:
+        return None
+    # Yahoo's closes have dividends in them. A day without a close, like a weekend, uses the last one
+    start, end = performance.points[0].date, performance.points[-1].date
+    closes = (
+        db.query(MarketPrice.price_date, MarketPrice.close_price)
+        .filter(MarketPrice.ticker == "VOO", MarketPrice.price_date >= start - timedelta(days=10), MarketPrice.price_date <= end)
+        .order_by(MarketPrice.price_date.asc())
         .all()
-        if account_ids
-        else []
     )
-    return [
-        InvestmentHistoryPointData(
-            date=str(row.snapshot_date),
-            total=round(float(row.total), 2),
-        )
-        for row in rows
+    days, prices = [c[0] for c in closes], [float(c[1]) for c in closes]
+    if not days or days[0] > start or days[-1] < end - timedelta(days=10):
+        return None  # no prices, or old ones that would draw a flat line
+    market = [prices[bisect_right(days, p.date) - 1] for p in performance.points]
+    points = [
+        ComparisonPoint(str(p.date), round((p.growth_index - 1) * 100, 2), round((m / market[0] - 1) * 100, 2))
+        for p, m in zip(performance.points, market)
     ]
+    rebuilt_until = str(performance.recorded_from) if start < performance.recorded_from else None
+    return Comparison(str(start), rebuilt_until, round(performance.gain, 2), points[-1].portfolio_pct, points[-1].sp500_pct, points)
 
 
 def _mark_to_market_history(
@@ -340,7 +356,26 @@ def _mark_to_market_history(
     ]
 
 
-def _finalize_history(
+def build_investment_history(db: Session, *, account_ids: list[int], months: int, live_total: float) -> InvestmentHistory:
+    """The portfolio's value over the last months, how much of the change was gain, and the same against the S&P 500."""
+    today = date.today()
+    cutoff = today - timedelta(days=int(max(1, min(int(months), 24)) * 365 / 12))
+    recorded = build_performance(db, account_ids, cutoff, today, live=True)
+    comparison = _compare_with_market(db, recorded)
+    if recorded is None or recorded.points[0].date > cutoff:
+        marked = _mark_to_market_history(db, account_ids=account_ids, cutoff=cutoff, live_total=live_total)
+        if len(marked) >= 2:
+            marked = _end_today(marked, live_total)
+            return InvestmentHistory(marked, *_history_change(marked), "todays_holdings", None, comparison)
+    if recorded is None:
+        return InvestmentHistory(_end_today([], live_total), 0.0, 0.0, "recorded", None, None)
+    points = [InvestmentHistoryPointData(date=str(p.date), total=round(t, 2)) for p, t in zip(recorded.points, recorded.totals)]
+    rebuilt_until = str(recorded.recorded_from) if recorded.points[0].date < recorded.recorded_from else None
+    gain_pct = round((recorded.points[-1].growth_index - 1) * 100, 2)
+    return InvestmentHistory(_end_today(points, live_total), round(recorded.gain, 2), gain_pct, "recorded", rebuilt_until, comparison)
+
+
+def _end_today(
     history: list[InvestmentHistoryPointData],
     live_total: float,
 ) -> list[InvestmentHistoryPointData]:
@@ -351,27 +386,6 @@ def _finalize_history(
     else:
         history.append(InvestmentHistoryPointData(date=today_str, total=live_total))
     return history
-
-
-def _build_investment_history(
-    db: Session,
-    *,
-    account_ids: list[int],
-    months: int,
-    live_total: float,
-) -> list[InvestmentHistoryPointData]:
-    cutoff = _history_cutoff(months)
-    history = _snapshot_history(db, account_ids=account_ids, cutoff=cutoff)
-    first = date.fromisoformat(history[0].date) if history else None
-    # Snapshots shorter than the requested window would make 6M and 1Y report
-    # the same period change. Fall back to current-holdings mark-to-market.
-    if first is None or first > cutoff:
-        marked = _mark_to_market_history(
-            db, account_ids=account_ids, cutoff=cutoff, live_total=live_total
-        )
-        if len(marked) >= 2:
-            history = marked
-    return _finalize_history(history, live_total)
 
 
 def _history_change(history: list[InvestmentHistoryPointData]) -> tuple[float, float]:

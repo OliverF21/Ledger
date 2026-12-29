@@ -86,7 +86,7 @@ def test_sync_upserts_and_counts_errors_non_fatally(mock_fetch, db_session):
     mock_fetch.side_effect = side_effect
     result = sync_sector_classifications(db_session)
 
-    assert result["tickers_synced"] == 2
+    assert result["tickers_synced"] == 3  # the two held, and VOO for the optimizer
     assert result["errors"] == 1
     row = db_session.query(TickerClassification).filter_by(ticker="AAPL").one()
     assert row.asset_class == "equity"

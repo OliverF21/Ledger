@@ -15,6 +15,7 @@ import pandas as pd
 import etf_scores
 import live_record
 import market
+import model_file
 import optimizer
 import portfolio
 import regression as R
@@ -200,6 +201,11 @@ two = optimizer.assemble(["AAA", "AAAB", "BBB", "NEW", "VOO"], R6[:, [0, 1, 2, 3
 check_true("a second share class is a stock too", bool(two["movable"][1]) and two["source"][1] == "model", "AAAB uses AAA's numbers")
 w9, _, _ = optimizer.suggest(np.full(5, 0.2), two["mu"], two["cov"], two["voo"], two["movable"], two["look"], cap=0.30, company=two["company"])
 check_true("share classes held directly share one limit", w9[0] + w9[1] + 0.2 * 0.08 < 0.30 + 1e-6, f"{w9[0] + w9[1]:.3f} direct + 0.016 in VOO")
+own5 = np.array([0.05, np.nan, np.nan, np.nan, np.nan])  # your own limit on one class: the other gets what is left of the 30%
+w9b, ok9b, note9b = optimizer.suggest(np.full(5, 0.2), two["mu"], two["cov"], two["voo"], two["movable"], two["look"], cap=0.30, company=two["company"], ceiling=own5)
+check_true("also when one class has its own limit", ok9b and not note9b and w9b[0] < 0.05 + 1e-6 and w9b[0] + w9b[1] + 0.2 * 0.08 < 0.30 + 1e-6, f"{w9b[0]:.3f} + {w9b[1]:.3f} direct + 0.016 in VOO")
+turned = model_file.same_company({"UA": {}, "GOOGL": {}})
+check_true("share classes point at the one in the model", turned["UAA"] == "UA" and "UA" not in turned and turned["GOOG"] == "GOOGL", "UAA -> UA, GOOG -> GOOGL")
 nothing = np.full(6, np.nan)
 least, most = nothing.copy(), nothing.copy()
 least[1], most[0] = 0.12, 0.05

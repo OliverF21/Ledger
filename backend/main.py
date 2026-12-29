@@ -3,6 +3,7 @@ Ledger Backend - Personal Finance Dashboard
 FastAPI application entry point
 """
 
+import threading
 import os
 
 # App-data bootstrap MUST run before importing any module that reads env at
@@ -28,6 +29,7 @@ from app.routes import auth as auth_routes
 from app.auth import require_auth
 from app.plaid_service import PlaidService
 from app.scheduler import init_scheduler, shutdown_scheduler
+from app.services import model_file_service
 
 
 @asynccontextmanager
@@ -55,6 +57,9 @@ async def lifespan(app: FastAPI):
 
     # Start background scheduler
     init_scheduler()
+
+    # A desktop app is often closed at 04:00, so also look for a newer model file now, without holding up the start
+    threading.Thread(target=model_file_service.refresh, daemon=True).start()
 
     print("[OK] Ledger backend started")
     # Make it obvious which SQLite files are open (dev + desktop debugging).

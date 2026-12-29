@@ -459,3 +459,47 @@ textarea::placeholder {
   background: rgba(255,255,255,0.24);
   background-clip: padding-box;
 }
+
+/* Investments: the value, the chart, the figures and the allocation share one area. Measured on the page's own width,
+   because the sidebar can be open or closed. Without enough room for all of them side by side they are stacked. */
+.investments-hero-room {
+  container-type: inline-size;
+}
+@container (max-width: 940px) {
+  .investments-hero-room .investments-hero {
+    height: auto;
+    padding: 330px 0 0;
+  }
+  .investments-hero .hero-comparison {
+    right: 0;
+  }
+  .investments-hero-room .investments-hero .hero-chart {
+    position: absolute;
+  }
+  .investments-hero .hero-chart svg {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .investments-hero .hero-shade,
+  .investments-hero .hero-divider {
+    display: none;
+  }
+  .investments-hero .hero-stats {
+    position: relative;
+    left: 0;
+    bottom: auto;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 20px 24px;
+  }
+  .investments-hero .hero-stats > * {
+    flex: none;
+  }
+  .investments-hero .hero-allocation {
+    position: relative;
+    top: auto;
+    right: auto;
+    justify-content: center;
+    margin-top: 24px;
+  }
+}

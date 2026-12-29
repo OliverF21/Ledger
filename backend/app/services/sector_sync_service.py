@@ -35,6 +35,7 @@ def tickers_needing_sector_sync(db: Session) -> list[str]:
     held = _held_tickers(db)
     if not held:
         return []
+    held |= {"VOO"}  # the optimizer's market: without it sector limits would count it as 0% of every sector
     cutoff = datetime.utcnow() - timedelta(days=STALE_AFTER_DAYS)
     fresh = {
         row[0]

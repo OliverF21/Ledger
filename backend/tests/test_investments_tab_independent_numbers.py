@@ -139,6 +139,7 @@ def test_risk_metrics_cagr_matches_independent_twr_annualization(db_session):
         db_session.add(BalanceSnapshot(
             account_id=acc.id, balance=round(v, 4), snapshot_date=d0 + timedelta(days=i),
         ))
+        acc.current_balance = round(v, 4)
         v *= 1.0003
     db_session.commit()
 

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, type ReactNode } from 'react'
-import { RefreshCw, ArrowUp, ArrowDown, AlertTriangle } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { apiFetch } from '../api/client'
 import {
   useInvestmentsSummary,
@@ -7,19 +7,18 @@ import {
   useInvestmentsHistory,
   useInvestmentTransactions,
   useInvestmentsRisk,
-  useInvestmentsOptimization,
-  useOptimizationPreferences,
   type AllocationSlice,
-  type ObjectiveResponse,
+  type ComparisonPoint,
 } from '../hooks/useInvestments'
 import {
-  Eyebrow, GlassCard, Chip, StatTile, ChangeBadge, Tag, SegmentedToggle, UnitToggle,
+  Eyebrow, GlassCard, ChangeBadge, Tag, SegmentedToggle,
   EmptyState, LoadingRow,
 } from '../components/ui/primitives'
 import { AreaLineChart, Donut, DonutLegend, type AreaLineHover, type DonutSlice } from '../components/ui/charts'
 import { visibleAllocationSlices } from '../components/allocationSlices'
-import EfficientFrontierChart, { type ObjectiveMarker } from '../components/EfficientFrontierChart'
-import OptimizationPreferencesPanel from '../components/OptimizationPreferencesPanel'
+import MarketComparisonChart from '../components/MarketComparisonChart'
+import { signedPct } from '../utils/signed'
+import OptimizerSection from '../components/OptimizerSection'
 
 function fmt(n: number) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -67,9 +66,9 @@ function HeroFigure({ live, display, loading }: { live: number; display: number;
 
 /** Typographic minus (U+2212), matching every other signed figure in the UI —
  *  a hyphen sits too high and too short next to tabular digits. */
-function fmtPct(n: number | null): string {
+function fmtPct(n: number | null, digits = 2): string {
   if (n === null) return '—'
-  return `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(2)}%`
+  return `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}%`
 }
 
 function formatSecurityType(t: string | null): string {
@@ -82,99 +81,36 @@ function formatActivityDate(iso: string): string {
   return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-function deltaPp(current: number | null, suggested: number | null): number | null {
-  return current === null || suggested === null ? null : suggested - current
-}
-
-function deltaRaw(current: number | null, suggested: number | null | undefined): number | null {
-  return current == null || suggested == null ? null : suggested - current
-}
-
-function DeltaStatTile({ label, value, delta, deltaGoodDirection }: {
-  label: string; value: string; delta: number | null; deltaGoodDirection: 'up' | 'down'
-}) {
-  const deltaIsGood = delta !== null && ((delta >= 0) === (deltaGoodDirection === 'up'))
-  return (
-    <div className="glass-chip px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wide font-semibold text-ledger-text-faintest">{label}</div>
-      <div className="flex items-baseline gap-[6px] mt-0.5">
-        <div className="text-[15px] font-bold tabular-nums">{value}</div>
-        {delta !== null && Math.abs(delta) >= 0.005 && (
-          <span className={`inline-flex items-center gap-[1px] text-[10.5px] font-semibold ${deltaIsGood ? 'text-ledger-positive' : 'text-ledger-negative'}`}>
-            {delta >= 0 ? <ArrowUp className="w-[9px] h-[9px]" strokeWidth={3} /> : <ArrowDown className="w-[9px] h-[9px]" strokeWidth={3} />}
-            {Math.abs(delta).toFixed(2)}
-          </span>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function LegendDot({ color, children }: { color: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-[7px] text-[12px] font-semibold text-white/60">
-      <span className="w-[9px] h-[9px] rounded-full inline-block border-[1.5px] border-white/70" style={{ background: color }} />
-      {children}
-    </div>
-  )
-}
-
-const OPTIMIZATION_LOOKBACK_DAYS = 1095
-
-const OBJECTIVE_LABELS: Record<string, string> = {
-  max_sharpe: 'Max Sharpe',
-  max_quadratic_utility: 'Max Quadratic Utility',
-}
-
-function buildMarkers(optimization: {
-  objectives: ObjectiveResponse[]
-  current_volatility_pct: number | null
-  current_expected_return_pct: number | null
-  current_sharpe: number | null
-}): ObjectiveMarker[] {
-  const colors: Record<string, string> = {
-    max_sharpe: '#f4907f',
-    max_quadratic_utility: '#e6bd79',
-    current: '#adb8cb',
-  }
-  const markers: ObjectiveMarker[] = optimization.objectives
-    .filter(o => o.volatility_pct != null && o.expected_return_pct != null)
-    .map(o => ({
-      name: o.name,
-      volatility_pct: o.volatility_pct!,
-      return_pct: o.expected_return_pct!,
-      sharpe: o.sharpe,
-      color: colors[o.name] ?? '#82a9f2',
-    }))
-  if (optimization.current_volatility_pct != null && optimization.current_expected_return_pct != null) {
-    markers.push({
-      name: 'current',
-      volatility_pct: optimization.current_volatility_pct,
-      return_pct: optimization.current_expected_return_pct,
-      sharpe: optimization.current_sharpe,
-      color: colors.current,
-    })
-  }
-  return markers
-}
-
-
-/** One column of the Current / Period change / Range triple beneath the
- *  portfolio figure. Same recipe as Overview's Assets / Liabilities columns. */
+/** One column of the row beneath the portfolio figure. `hint` shows on hover.
+ *  Same recipe as Overview's Assets / Liabilities columns. */
 function BreakdownColumn({
   label,
+  hint,
   total,
   rows,
   labelWidth = 118,
 }: {
   label: string
+  hint?: string
   total: ReactNode
   rows: { key: string | number; name: string; value: string }[]
   labelWidth?: number
 }) {
   return (
-    <div className="min-w-0">
+    <div
+      className={`relative min-w-0 ${hint ? 'group pointer-events-auto cursor-help' : ''}`}
+      tabIndex={hint ? 0 : undefined}
+    >
       <Eyebrow size="sm">{label}</Eyebrow>
+      {hint && (
+        <span
+          role="tooltip"
+          className="hidden group-hover:block group-focus:block absolute left-0 bottom-full mb-2 z-30 w-[232px] px-3 py-2.5 rounded-[12px] border border-white/[0.14] text-left text-[11.5px] leading-snug"
+          style={{ background: 'rgb(12,16,22)', boxShadow: '0 18px 40px -24px rgba(0,0,0,0.9)' }}
+        >
+          {hint}
+        </span>
+      )}
       <div className="mt-1.5 text-[15px] font-bold tracking-[-0.025em]">{total}</div>
       {rows.length > 0 && (
         <div className="mt-2 flex flex-col gap-[3px]">
@@ -193,7 +129,7 @@ function BreakdownColumn({
 function Divider() {
   return (
     <div
-      className="w-px self-stretch shrink-0"
+      className="hero-divider w-px self-stretch shrink-0"
       style={{ background: 'linear-gradient(180deg, transparent, rgba(255,255,255,0.14), transparent)' }}
     />
   )
@@ -232,6 +168,8 @@ function buildSecurityAllocation(
 
 /* ── Screen ─────────────────────────────────────────────────────────────── */
 
+const gainColor = (gain: number | null) => (gain === null ? 'rgba(255,255,255,0.46)' : gain >= 0 ? '#b6ebcd' : '#f5b3a4')
+
 export default function Investments() {
   const { data: summary, loading: summaryLoading, refetch: refetchSummary } = useInvestmentsSummary()
   const { accounts, loading: holdingsLoading, refetch: refetchHoldings } = useInvestmentsHoldings()
@@ -240,33 +178,14 @@ export default function Investments() {
   const lookbackDays = historyRange === '6M' ? 182 : 365
   const { transactions, loading: txnsLoading } = useInvestmentTransactions(historyMonths)
   const { data: history } = useInvestmentsHistory(historyMonths)
-  const { data: risk, loading: riskLoading } = useInvestmentsRisk(lookbackDays)
-  const { data: optimization, loading: optimizationLoading, refetch: refetchOptimization } = useInvestmentsOptimization(OPTIMIZATION_LOOKBACK_DAYS)
-  const { data: optimizationPrefs, update: updateOptimizationPrefs } = useOptimizationPreferences()
+  const { data: risk } = useInvestmentsRisk(lookbackDays)
   const [allocationView, setAllocationView] = useState<AllocationView>('security')
   const [activeSlice, setActiveSlice] = useState<number | null>(null)
   const [activityExpanded, setActivityExpanded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [runningOptimization, setRunningOptimization] = useState(false)
-  const [selectedObjective, setSelectedObjective] = useState<string>('max_sharpe')
-  const [varUnit, setVarUnit] = useState<'pct' | 'dollar'>('pct')
   const [hoverPoint, setHoverPoint] = useState<AreaLineHover | null>(null)
-
-  const handleRunOptimization = async () => {
-    setRunningOptimization(true)
-    try {
-      await refetchOptimization()
-    } finally {
-      setRunningOptimization(false)
-    }
-  }
-
-  const showOptimizationResults = Boolean(optimizationPrefs?.advanced_enabled && optimization?.advanced_enabled)
-
-  const activeObjective = useMemo(
-    () => optimization?.objectives.find(o => o.name === selectedObjective) ?? optimization?.objectives[0] ?? null,
-    [optimization, selectedObjective],
-  )
+  const [compare, setCompare] = useState(false)
+  const [hoverCompare, setHoverCompare] = useState<ComparisonPoint | null>(null)
 
   const loading = summaryLoading || holdingsLoading
   const typeAllocationData = summary?.allocation ?? []
@@ -300,7 +219,8 @@ export default function Investments() {
 
   useEffect(() => {
     setHoverPoint(null)
-  }, [historyRange])
+    setHoverCompare(null)
+  }, [historyRange, compare])
 
   const visibleTransactions = activityExpanded ? transactions : transactions.slice(0, 4)
 
@@ -328,12 +248,20 @@ export default function Investments() {
   }
 
   const hasHistory = Boolean(history && history.snapshots.length >= 2)
-  const growthUp = (history?.change_amount ?? 0) >= 0
+  const comparison = compare ? history?.comparison ?? null : null
+  const rangeName = historyRange === '6M' ? '6 months' : '12 months'
+  // Both gains leave out deposits. The comparison covers only days that Ledger recorded or could rebuild, which can be fewer than the range
+  const change = comparison ?? history
+  const pricedBack = !comparison && history?.basis === 'todays_holdings'
+  const recordedFor = comparison ? (Date.now() - Date.parse(comparison.since)) / 86_400_000 : 0
+  const since = comparison && recordedFor < lookbackDays - 7 ? `since ${formatActivityDate(comparison.since)}` : null
+  const growthUp = (change?.change_amount ?? 0) >= 0
   const chartColor = growthUp ? '#74d8a8' : '#f4907f'
   const changeToneColor = growthUp ? '#b6ebcd' : '#f5b3a4'
   const hoverSnap = hoverPoint && history ? history.snapshots[hoverPoint.index] ?? null : null
   const currentValue = history?.snapshots[history.snapshots.length - 1]?.total ?? summary?.total_value ?? 0
   const displayValue = hoverSnap?.total ?? currentValue
+  const monthlyVar = risk?.var_horizons.find(h => h.days === 21)
   const activeAlloc = activeSlice !== null ? visibleAllocation[activeSlice] ?? null : null
   const activeAllocShare = activeAlloc && currentValue > 0
     ? (activeAlloc.value / currentValue) * 100
@@ -342,9 +270,19 @@ export default function Investments() {
   return (
     <div className="flex flex-col gap-4 min-w-0">
       {/* ── Hero: portfolio curve as the section floor, allocation over the fade.
-          Same no-card treatment as Overview's net-worth + spending donut. */}
-      <section className="relative h-[410px] shrink-0 mt-1.5 overflow-visible pr-14">
-        {hasHistory && (
+          Same no-card treatment as Overview's net-worth + spending donut.
+          In a narrow window these stack instead: see .investments-hero in index.css. */}
+      <div className="investments-hero-room">
+      <section className="investments-hero relative h-[446px] shrink-0 mt-1.5 overflow-visible pr-14">
+        {comparison && (
+          <MarketComparisonChart
+            data={comparison}
+            color={chartColor}
+            onHover={setHoverCompare}
+            className="hero-comparison absolute left-0 right-[570px] top-[146px] h-[170px] z-[1]"
+          />
+        )}
+        {hasHistory && !comparison && (
           <AreaLineChart
             values={history!.snapshots.map(s => s.total)}
             times={history!.snapshots.map(s => new Date(s.date + 'T00:00:00').getTime())}
@@ -352,7 +290,7 @@ export default function Investments() {
             width={1180}
             height={300}
             padding={{ top: 10, bottom: 22 }}
-            className="absolute top-[50px] z-[1] h-[260px]"
+            className="hero-chart absolute top-[50px] z-[1] h-[260px]"
             style={{ left: -18, right: -18, width: 'calc(100% + 36px)' }}
             maskImage="linear-gradient(90deg, #000 0%, #000 48%, rgba(0,0,0,0.12) 62%, rgba(0,0,0,0.04) 76%, transparent 90%)"
             onHover={setHoverPoint}
@@ -372,6 +310,20 @@ export default function Investments() {
             />
             <button
               type="button"
+              aria-pressed={compare}
+              disabled={!history?.comparison}
+              title={history && !history.comparison ? 'Shows once Ledger has recorded your balance on 5 days' : undefined}
+              onClick={() => setCompare(on => !on)}
+              className={`text-[11.5px] font-semibold px-[9px] py-[4px] rounded-[7px] border transition-colors whitespace-nowrap disabled:opacity-40 ${
+                comparison
+                  ? 'bg-white text-ledger-accent-on border-white'
+                  : 'bg-white/[0.06] text-white/56 border-white/[0.13] enabled:hover:text-white'
+              }`}
+            >
+              vs S&amp;P 500
+            </button>
+            <button
+              type="button"
               onClick={handleRefresh}
               disabled={refreshing}
               className="flex items-center gap-[5px] text-[11.5px] font-semibold text-white/[0.36] hover:text-white/85 disabled:opacity-60"
@@ -383,19 +335,19 @@ export default function Investments() {
           <HeroFigure live={currentValue} display={displayValue} loading={summaryLoading} />
 
           <div className="relative mt-[13px] h-[22px] w-max">
-            <div className={`flex items-center gap-2.5 whitespace-nowrap ${hoverSnap ? 'invisible' : ''}`}>
-              {hasHistory && history!.change_amount !== 0 && (
+            <div className={`flex items-center gap-2.5 whitespace-nowrap ${hoverSnap || hoverCompare ? 'invisible' : ''}`}>
+              {hasHistory && change!.change_amount !== 0 && (
                 <>
                   <ChangeBadge positive={growthUp}>
-                    {Math.abs(history!.change_pct).toFixed(1)}%
+                    {Math.abs(change!.change_pct).toFixed(1)}%
                   </ChangeBadge>
                   <span className="text-[12.5px] font-semibold" style={{ color: chartColor }}>
-                    {growthUp ? '+' : '−'}${fmt(Math.abs(history!.change_amount))}
+                    {growthUp ? '+' : '−'}${fmt(Math.abs(change!.change_amount))}
                   </span>
                 </>
               )}
               <span className="text-[12.5px] text-white/40">
-                past {historyRange === '6M' ? '6 months' : '12 months'}
+                {since ?? `past ${rangeName}`}{pricedBack && ', at today’s holdings'}
               </span>
             </div>
             {hoverSnap && (
@@ -403,18 +355,25 @@ export default function Investments() {
                 {formatActivityDate(hoverSnap.date)}
               </span>
             )}
+            {hoverCompare && (
+              <span className="absolute left-0 top-0 h-[22px] flex items-center gap-2.5 whitespace-nowrap text-[12.5px] text-white/40">
+                {formatActivityDate(hoverCompare.date)}
+                <span className="font-semibold" style={{ color: chartColor }}>You {signedPct(hoverCompare.portfolio_pct)}</span>
+                <span className="font-semibold text-[#adb8cb]">S&amp;P 500 {signedPct(hoverCompare.sp500_pct)}</span>
+              </span>
+            )}
           </div>
         </div>
 
         <div
-          className="absolute left-0 bottom-0 w-[600px] h-[200px] z-10 pointer-events-none"
+          className="hero-shade absolute left-0 bottom-0 w-[600px] h-[200px] z-10 pointer-events-none"
           style={{
             background:
               'radial-gradient(70% 80% at 22% 62%, rgba(10,12,17,0.42) 0%, rgba(10,12,17,0) 72%)',
           }}
         />
 
-        <div className="absolute left-[2px] bottom-1 z-20 flex items-start gap-[34px] pointer-events-none ledger-fade ledger-delay-1">
+        <div className="hero-stats absolute left-[2px] bottom-1 z-20 flex items-start gap-[34px] pointer-events-none ledger-fade ledger-delay-1">
           <BreakdownColumn
             label="Current"
             total={`$${fmt(currentValue)}`}
@@ -426,43 +385,64 @@ export default function Investments() {
           <Divider />
           <BreakdownColumn
             label="Period change"
+            hint={pricedBack
+              ? 'What today’s holdings would have gained, because Ledger has no complete record for this long. Earlier trades are not in it.'
+              : `Deposits and withdrawals are not counted.${
+                change?.recorded_from ? ` Before ${formatActivityDate(change.recorded_from)}, rebuilt from your transactions.` : ''}`}
             total={
               <span style={{ color: changeToneColor }}>
-                {history ? `${growthUp ? '+' : '−'}$${fmt(Math.abs(history.change_amount))}` : '—'}
+                {change ? `${growthUp ? '+' : '−'}$${fmt(Math.abs(change.change_amount))}` : '—'}
               </span>
             }
             labelWidth={72}
-            rows={history ? [
-              { key: 'pct', name: 'Return', value: `${Math.abs(history.change_pct).toFixed(1)}%` },
-              { key: 'range', name: 'Range', value: historyRange === '6M' ? '6 months' : '12 months' },
+            rows={change ? [
+              { key: 'pct', name: 'Return', value: fmtPct(change.change_pct, 1) },
+              { key: 'range', name: 'Range', value: since ? `${Math.round(recordedFor)} days` : rangeName },
             ] : []}
           />
           <Divider />
           <BreakdownColumn
-            label="Last synced"
-            total={
-              summary?.last_synced_at
-                ? new Date(summary.last_synced_at).toLocaleString('en-US', {
-                    month: 'short', day: 'numeric',
-                  })
-                : '—'
-            }
+            label="Volatility"
+            hint="How much today's holdings swing in a year. Sharpe is the return the model expects above cash, per unit of volatility. Beta is the move for each 1% move of the S&P 500."
+            total={fmtPct(risk?.volatility_pct ?? null, 1)}
             labelWidth={72}
-            rows={summary?.last_synced_at ? [
-              {
-                key: 'time',
-                name: 'Time',
-                value: new Date(summary.last_synced_at).toLocaleString('en-US', {
-                  hour: 'numeric', minute: '2-digit',
-                }),
-              },
-            ] : []}
+            rows={[
+              { key: 'sharpe', name: 'Sharpe', value: risk?.sharpe_ratio?.toFixed(2) ?? '—' },
+              { key: 'beta', name: 'Beta', value: risk?.beta?.toFixed(2) ?? '—' },
+            ]}
           />
+          <Divider />
+          <BreakdownColumn
+            label="Value at risk"
+            hint={`An estimate from volatility: a loss larger than this in about 1 month out of 20.${
+              risk?.left_out.length ? ` ${risk.left_out.length} ${risk.left_out.length === 1 ? 'holding is' : 'holdings are'} not counted.` : ''}`}
+            total={monthlyVar ? fmtWhole(monthlyVar.var_95_dollar) : '—'}
+            labelWidth={72}
+            rows={[
+              { key: 'horizon', name: 'Horizon', value: '1 month' },
+              { key: 'confidence', name: 'Confidence', value: '95%' },
+            ]}
+          />
+          {risk && risk.max_drawdown_pct !== null && (
+            <>
+              <Divider />
+              <BreakdownColumn
+                label="Max drawdown"
+                hint="Your largest drop from a high point in this range. Deposits and withdrawals are not counted."
+                total={fmtPct(risk.max_drawdown_pct, 1)}
+                labelWidth={72}
+                rows={[
+                  { key: 'length', name: 'Lasted', value: risk.drawdown_duration_days === null ? '—' : `${risk.drawdown_duration_days} days` },
+                  { key: 'range', name: 'Range', value: rangeName },
+                ]}
+              />
+            </>
+          )}
         </div>
 
         {/* `right-14` matches section `pr-14`. Absolute `right-0` ignores that
             padding and clips the donut halo against the page's overflow-x. */}
-        <div className="absolute right-14 top-5 z-20 flex items-center gap-5 ledger-rise">
+        <div className="hero-allocation absolute right-14 top-5 z-20 flex items-center gap-5 ledger-rise">
           <div className="flex flex-col items-end gap-px">
             <div className="flex items-center gap-2.5 mb-1.5">
               <Eyebrow size="sm">Allocation</Eyebrow>
@@ -528,264 +508,7 @@ export default function Investments() {
           </Donut>
         </div>
       </section>
-
-      {/* ── Risk & performance ─────────────────────────────────────────── */}
-      {!riskLoading && risk && risk.data_points >= 5 && (
-        <GlassCard className="px-5 py-[18px]">
-          <div className="flex items-start justify-between gap-4 mb-3.5">
-            <div>
-              <div className="text-[13px] font-bold">Risk &amp; performance</div>
-              <div className="text-[11px] text-white/[0.44] mt-[3px]">
-                Trailing {risk.lookback_days} days · time-weighted return basis · risk-free rate {risk.risk_free_rate_pct.toFixed(2)}%
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-5 gap-2.5 mb-3.5">
-            <StatTile label="Volatility" value={fmtPct(risk.volatility_pct)} />
-            <StatTile label="Portfolio Sharpe" value={risk.sharpe_ratio === null ? '—' : risk.sharpe_ratio.toFixed(2)} />
-            <StatTile label="Max drawdown" value={fmtPct(risk.max_drawdown_pct)} tone="negative" />
-            <StatTile label="Beta vs. SPY" value={risk.beta_vs_spy === null ? '—' : risk.beta_vs_spy.toFixed(2)} />
-            <StatTile
-              label="CAGR"
-              value={fmtPct(risk.cagr_pct)}
-              tone={risk.cagr_pct !== null && risk.cagr_pct < 0 ? 'negative' : 'positive'}
-            />
-          </div>
-
-          {risk.var_horizons.length > 0 && (
-            <Chip className="px-3 py-2.5 mb-3.5">
-              <div className="flex items-center justify-between mb-2">
-                <Eyebrow size="sm" className="!tracking-[0.14em] !text-white/40">Value at risk (backtest)</Eyebrow>
-                <UnitToggle
-                  options={[{ value: 'pct', label: '%' }, { value: 'dollar', label: '$' }] as const}
-                  value={varUnit}
-                  onChange={setVarUnit}
-                />
-              </div>
-              <div className="grid grid-cols-3 text-[12px] text-white/[0.44] pb-1.5">
-                <span>Horizon</span>
-                <span className="text-right">95%</span>
-                <span className="text-right">99%</span>
-              </div>
-              {risk.var_horizons.map(horizon => (
-                <div key={horizon.days} className="grid grid-cols-3 text-[12.5px] py-1 border-t border-white/[0.06]">
-                  <span className="text-white/70">{horizon.days}d</span>
-                  <span className="text-right font-semibold tabular-nums">
-                    {varUnit === 'pct'
-                      ? fmtPct(horizon.var_95_pct)
-                      : (horizon.var_95_dollar === null ? '—' : `$${fmt(horizon.var_95_dollar)}`)}
-                  </span>
-                  <span className="text-right font-semibold tabular-nums">
-                    {varUnit === 'pct'
-                      ? fmtPct(horizon.var_99_pct)
-                      : (horizon.var_99_dollar === null ? '—' : `$${fmt(horizon.var_99_dollar)}`)}
-                  </span>
-                </div>
-              ))}
-              <div className="text-[10px] text-white/40 mt-2">
-                Backtested from current holdings across {risk.var_data_points} days of price history
-                {risk.var_coverage_pct !== null && risk.var_coverage_pct < 99.5 && (
-                  <> · covers {risk.var_coverage_pct.toFixed(0)}% of portfolio value ({risk.var_excluded_tickers.join(', ')} excluded — no price history)</>
-                )}
-              </div>
-            </Chip>
-          )}
-
-          <div className="grid grid-cols-2 gap-2.5 mb-3">
-            <StatTile
-              label="Time-weighted return"
-              value={<span className="text-[13.5px]">{fmtPct(risk.twr_pct)}</span>}
-              hint="Strategy performance, excludes deposit/withdrawal timing"
-            />
-            <StatTile
-              label="Money-weighted return (XIRR)"
-              value={<span className="text-[13.5px]">{fmtPct(risk.mwr_pct)}</span>}
-              hint="What you actually earned, includes your deposit/withdrawal timing"
-            />
-          </div>
-
-          <div className="text-[10px] text-white/40 leading-relaxed">
-            Portfolio Sharpe is time-weighted return on total account equity (includes cash drag). It won&rsquo;t match the
-            Sharpe figures below, which cover held tickers only.
-          </div>
-        </GlassCard>
-      )}
-
-      {/* Suggested allocation — Black-Litterman engine on main. */}
-      {!optimizationLoading && optimization && (
-        optimizationPrefs?.advanced_enabled ? (
-          <div className="flex gap-4 items-stretch h-[min(26rem,calc(100dvh-7rem))]">
-            <OptimizationPreferencesPanel
-              className="w-[420px] shrink-0 h-full min-h-0"
-              prefs={optimizationPrefs}
-              updatePrefs={updateOptimizationPrefs}
-              onRun={handleRunOptimization}
-              running={runningOptimization}
-              heldTickers={optimization.tickers.map(t => t.ticker)}
-            />
-            <GlassCard className="flex-1 min-w-0 min-h-0 flex flex-col px-5 py-3.5 h-full" overflow="visible">
-              <div className="shrink-0 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[15px] font-bold tracking-[-0.02em]">Efficient frontier</div>
-                  <div className="text-[11.5px] text-white/50 mt-0.5 leading-snug">
-                    Best return at each risk level given your {optimization.position_cap_pct.toFixed(0)}% position cap and sector limits.
-                    Markers are suggested portfolios; faint dots are random (uncapped) for scale.
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0 flex-wrap justify-end">
-                  <div className="flex items-center gap-[7px] text-[11.5px] font-semibold text-white/60">
-                    <svg width="16" height="10" viewBox="0 0 16 10"><path d="M1 8 L15 2" stroke="#82a9f2" strokeWidth="2" strokeLinecap="round" /></svg>
-                    Frontier
-                  </div>
-                  <LegendDot color="#f4907f">Max Sharpe</LegendDot>
-                  <LegendDot color="#e6bd79">Max quadratic utility</LegendDot>
-                  <LegendDot color="#adb8cb">Current</LegendDot>
-                </div>
-              </div>
-              {runningOptimization && !showOptimizationResults ? (
-                <div className="flex-1 min-h-0 flex items-center justify-center text-[12.5px] text-ledger-text-faint">
-                  Sweeping the frontier…
-                </div>
-              ) : !showOptimizationResults ? (
-                <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-6">
-                  <div className="text-[14px] font-semibold">Set your constraints, then run</div>
-                  <div className="mt-1.5 text-[12.5px] text-ledger-text-faint max-w-[380px] leading-relaxed">
-                    The frontier is a constrained sweep, so it runs on demand rather than on every slider move.
-                  </div>
-                </div>
-              ) : optimization.insufficient_data ? (
-                <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-6">
-                  <div className="text-[14px] font-semibold">Not enough price history</div>
-                  <div className="mt-1.5 text-[12.5px] text-ledger-text-faint max-w-[380px] leading-relaxed">
-                    The optimizer needs at least 30 days of daily closes across two or more priced holdings.
-                  </div>
-                </div>
-              ) : (
-                <div className="flex-1 min-h-0 mt-2">
-                  <EfficientFrontierChart
-                    frontierPoints={optimization.frontier_points ?? []}
-                    markers={buildMarkers(optimization)}
-                    randomPortfolios={optimization.random_portfolios ?? []}
-                  />
-                </div>
-              )}
-            </GlassCard>
-          </div>
-        ) : (
-          <OptimizationPreferencesPanel
-            prefs={optimizationPrefs}
-            updatePrefs={updateOptimizationPrefs}
-            onRun={handleRunOptimization}
-            running={runningOptimization}
-            heldTickers={optimization.tickers.map(t => t.ticker)}
-          />
-        )
-      )}
-      {showOptimizationResults && !optimization?.insufficient_data && optimization && (
-        <GlassCard className="px-5 py-[18px]">
-          <div className="flex items-start justify-between gap-3 mb-2">
-            <div className="text-[13px] font-bold">Suggested allocation</div>
-            {optimization.objectives.length > 1 && (
-              <div className="flex gap-[5px] shrink-0">
-                {optimization.objectives.map(o => (
-                  <button
-                    key={o.name}
-                    type="button"
-                    onClick={() => setSelectedObjective(o.name)}
-                    className={`text-[11.5px] px-[8px] py-[3px] rounded-[6px] font-semibold transition-all ${
-                      (activeObjective?.name ?? optimization.objectives[0].name) === o.name
-                        ? 'bg-white text-ledger-accent-on'
-                        : 'glass-chip text-ledger-text-faint hover:text-ledger-text-primary'
-                    }`}
-                  >
-                    {OBJECTIVE_LABELS[o.name] ?? o.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {(optimization.cap_relaxed || optimization.clip_log.length > 0) && (
-            <div className="mb-3">
-              <div className="flex items-center gap-[6px] text-[12px] font-semibold text-ledger-warning">
-                <AlertTriangle className="w-[13px] h-[13px] flex-shrink-0" strokeWidth={2} />
-                Some constraints were auto-adjusted
-              </div>
-              <ul className="mt-[6px] space-y-[4px]">
-                {optimization.cap_relaxed && (
-                  <li className="text-[11.5px] text-ledger-text-secondary leading-snug">
-                    Position cap relaxed from {((optimization.cap_relaxed.requested_cap ?? 0) * 100).toFixed(1)}% to {((optimization.cap_relaxed.relaxed_to ?? 0) * 100).toFixed(1)}%
-                    {optimization.cap_relaxed.reason ? ` (${optimization.cap_relaxed.reason})` : ''}
-                  </li>
-                )}
-                {optimization.clip_log.map((entry, i) => (
-                  <li key={i} className="text-[11.5px] text-ledger-text-secondary leading-snug">
-                    {entry.sector && entry.requested_floor != null
-                      ? `${entry.sector} floor clipped from ${(entry.requested_floor * 100).toFixed(1)}% to ${((entry.clipped_to ?? 0) * 100).toFixed(1)}% — not achievable within the position cap`
-                      : entry.reason ?? 'A constraint was auto-adjusted'}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {activeObjective && (
-            <>
-              <div className="space-y-3 mb-4">
-                <div className="grid grid-cols-3 gap-2.5">
-                  <DeltaStatTile
-                    label="Expected return" value={fmtPct(activeObjective.expected_return_pct)}
-                    delta={deltaPp(optimization.current_expected_return_pct, activeObjective.expected_return_pct)} deltaGoodDirection="up"
-                  />
-                  <DeltaStatTile
-                    label="Volatility" value={fmtPct(activeObjective.volatility_pct)}
-                    delta={deltaPp(optimization.current_volatility_pct, activeObjective.volatility_pct)} deltaGoodDirection="down"
-                  />
-                  <DeltaStatTile
-                    label="Sharpe" value={activeObjective.sharpe?.toFixed(2) ?? '—'}
-                    delta={deltaRaw(optimization.current_sharpe, activeObjective.sharpe)} deltaGoodDirection="up"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="text-[11px] font-semibold text-ledger-text-faint uppercase tracking-wide mb-1.5">
-                  {OBJECTIVE_LABELS[activeObjective.name] ?? activeObjective.name} suggested weights
-                </div>
-                <table className="w-full text-[12px]">
-                  <thead>
-                    <tr className="text-left text-ledger-text-faint">
-                      <th className="font-medium pb-1.5">Ticker</th>
-                      <th className="font-medium pb-1.5 text-right">Current</th>
-                      <th className="font-medium pb-1.5 text-right">Suggested</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...activeObjective.tickers]
-                      .sort(
-                        (a, b) =>
-                          (a.suggested_weight_pct - a.current_weight_pct) -
-                          (b.suggested_weight_pct - b.current_weight_pct),
-                      )
-                      .map(t => (
-                        <tr key={t.ticker} className="border-t border-ledger-border-subtle/50">
-                          <td className="py-1.5 font-medium">{t.ticker}</td>
-                          <td className="py-1.5 text-right tabular-nums text-ledger-text-faint">
-                            ${fmt(t.current_dollar)} ({t.current_weight_pct.toFixed(1)}%)
-                          </td>
-                          <td className="py-1.5 text-right tabular-nums font-semibold">
-                            ${fmt(t.suggested_dollar)} ({t.suggested_weight_pct.toFixed(1)}%)
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </GlassCard>
-      )}
+      </div>
 
       {/* ── Per-account holdings ───────────────────────────────────────── */}
       {!holdingsLoading && accounts.map(account => (
@@ -805,18 +528,19 @@ export default function Investments() {
           ) : (
             <div className="overflow-x-auto soft-scrollbar">
               <div className="min-w-[860px]">
-                <div className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_190px] text-[10px] uppercase tracking-[0.1em] text-white/[0.36] font-bold px-5 py-2.5 border-b border-white/[0.08]">
+                <div className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_130px_90px] text-[10px] uppercase tracking-[0.1em] text-white/[0.36] font-bold px-5 py-2.5 border-b border-white/[0.08]">
                   <span>Ticker</span>
                   <span>Name</span>
                   <span className="text-right">Qty</span>
                   <span className="text-right">Price</span>
                   <span className="text-right">Value</span>
                   <span className="text-right">Gain</span>
+                  <span className="text-right">Gain %</span>
                 </div>
                 {account.positions.map((position, i) => (
                   <div
                     key={`${position.ticker ?? position.name ?? 'row'}-${i}`}
-                    className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_190px] text-[12.5px] px-5 py-[9px] border-b border-white/[0.06] last:border-0 row-hover-soft"
+                    className="grid grid-cols-[80px_minmax(0,1fr)_90px_110px_120px_130px_90px] text-[12.5px] px-5 py-[9px] border-b border-white/[0.06] last:border-0 row-hover-soft"
                   >
                     <span className="font-bold">{position.ticker ?? '—'}</span>
                     <span className="text-white/70 truncate pr-3">{position.name ?? '—'}</span>
@@ -827,24 +551,13 @@ export default function Investments() {
                       {position.price !== null ? `$${fmt(position.price)}` : '—'}
                     </span>
                     <span className="text-right tabular-nums font-medium">${fmt(position.value)}</span>
-                    <span
-                      className="text-right tabular-nums font-semibold whitespace-nowrap pl-3"
-                      style={{
-                        color: position.gain === null
-                          ? 'rgba(255,255,255,0.46)'
-                          : position.gain >= 0 ? '#b6ebcd' : '#f5b3a4',
-                      }}
-                    >
-                      {position.gain === null ? '—' : (
-                        <>
-                          {position.gain >= 0 ? '+' : '−'}${fmt(Math.abs(position.gain))}
-                          {position.gain_pct !== null && (
-                            <span className="ml-1.5 font-medium opacity-60">
-                              {position.gain_pct >= 0 ? '+' : '−'}{Math.abs(position.gain_pct).toFixed(1)}%
-                            </span>
-                          )}
-                        </>
-                      )}
+                    <span className="text-right tabular-nums font-medium" style={{ color: gainColor(position.gain) }}>
+                      {position.gain === null ? '—' : `${position.gain >= 0 ? '+' : '−'}$${fmt(Math.abs(position.gain))}`}
+                    </span>
+                    <span className="text-right tabular-nums font-medium" style={{ color: gainColor(position.gain) }}>
+                      {position.gain === null || position.gain_pct === null
+                        ? '—'
+                        : `${position.gain_pct >= 0 ? '+' : '−'}${Math.abs(position.gain_pct).toFixed(1)}%`}
                     </span>
                   </div>
                 ))}
@@ -901,6 +614,8 @@ export default function Investments() {
           ))
         )}
       </GlassCard>
+
+      <OptimizerSection />
     </div>
   )
 }

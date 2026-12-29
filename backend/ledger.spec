@@ -11,6 +11,7 @@ from PyInstaller.utils.hooks import collect_submodules, collect_data_files
 # (main.py resolves it under sys._MEIPASS/frontend/dist).
 datas = [("../frontend/dist", "frontend/dist")]
 datas += collect_data_files("certifi")  # TLS bundle for outbound Plaid HTTPS
+datas += [("app/data/ledger_model.json", "app/data")]  # the optimizer's model file, until a newer one is downloaded
 
 # Dynamic imports PyInstaller's static analysis can miss.
 hiddenimports = []
