@@ -129,7 +129,7 @@ function BreakdownColumn({
 function Divider() {
   return (
     <div
-      className="w-px self-stretch shrink-0"
+      className="hero-divider w-px self-stretch shrink-0"
       style={{ background: 'linear-gradient(180deg, transparent, rgba(255,255,255,0.14), transparent)' }}
     />
   )
@@ -270,14 +270,16 @@ export default function Investments() {
   return (
     <div className="flex flex-col gap-4 min-w-0">
       {/* ── Hero: portfolio curve as the section floor, allocation over the fade.
-          Same no-card treatment as Overview's net-worth + spending donut. */}
-      <section className="relative h-[446px] shrink-0 mt-1.5 overflow-visible pr-14">
+          Same no-card treatment as Overview's net-worth + spending donut.
+          In a narrow window these stack instead: see .investments-hero in index.css. */}
+      <div className="investments-hero-room">
+      <section className="investments-hero relative h-[446px] shrink-0 mt-1.5 overflow-visible pr-14">
         {comparison && (
           <MarketComparisonChart
             data={comparison}
             color={chartColor}
             onHover={setHoverCompare}
-            className="absolute left-0 right-[570px] top-[146px] h-[170px] z-[1]"
+            className="hero-comparison absolute left-0 right-[570px] top-[146px] h-[170px] z-[1]"
           />
         )}
         {hasHistory && !comparison && (
@@ -288,7 +290,7 @@ export default function Investments() {
             width={1180}
             height={300}
             padding={{ top: 10, bottom: 22 }}
-            className="absolute top-[50px] z-[1] h-[260px]"
+            className="hero-chart absolute top-[50px] z-[1] h-[260px]"
             style={{ left: -18, right: -18, width: 'calc(100% + 36px)' }}
             maskImage="linear-gradient(90deg, #000 0%, #000 48%, rgba(0,0,0,0.12) 62%, rgba(0,0,0,0.04) 76%, transparent 90%)"
             onHover={setHoverPoint}
@@ -364,14 +366,14 @@ export default function Investments() {
         </div>
 
         <div
-          className="absolute left-0 bottom-0 w-[600px] h-[200px] z-10 pointer-events-none"
+          className="hero-shade absolute left-0 bottom-0 w-[600px] h-[200px] z-10 pointer-events-none"
           style={{
             background:
               'radial-gradient(70% 80% at 22% 62%, rgba(10,12,17,0.42) 0%, rgba(10,12,17,0) 72%)',
           }}
         />
 
-        <div className="absolute left-[2px] bottom-1 z-20 flex items-start gap-[34px] pointer-events-none ledger-fade ledger-delay-1">
+        <div className="hero-stats absolute left-[2px] bottom-1 z-20 flex items-start gap-[34px] pointer-events-none ledger-fade ledger-delay-1">
           <BreakdownColumn
             label="Current"
             total={`$${fmt(currentValue)}`}
@@ -440,7 +442,7 @@ export default function Investments() {
 
         {/* `right-14` matches section `pr-14`. Absolute `right-0` ignores that
             padding and clips the donut halo against the page's overflow-x. */}
-        <div className="absolute right-14 top-5 z-20 flex items-center gap-5 ledger-rise">
+        <div className="hero-allocation absolute right-14 top-5 z-20 flex items-center gap-5 ledger-rise">
           <div className="flex flex-col items-end gap-px">
             <div className="flex items-center gap-2.5 mb-1.5">
               <Eyebrow size="sm">Allocation</Eyebrow>
@@ -506,6 +508,7 @@ export default function Investments() {
           </Donut>
         </div>
       </section>
+      </div>
 
       {/* ── Per-account holdings ───────────────────────────────────────── */}
       {!holdingsLoading && accounts.map(account => (

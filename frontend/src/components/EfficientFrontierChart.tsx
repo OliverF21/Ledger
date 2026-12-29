@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { FrontierPoint } from '../hooks/useInvestments'
-import { largestHoldings, pickFrontierHover, type FrontierHover, type HoverPoint } from './efficientFrontierHover'
+import { largestHoldings, pickFrontierHover, type FrontierHover, type HoverPoint, type LabelPlace } from './efficientFrontierHover'
 
 export const CURRENT_COLOR = '#adb8cb'
 export const OPTIMIZED_COLOR = '#f4907f'
@@ -73,18 +73,26 @@ export default function EfficientFrontierChart({
     const line = (ps: FrontierPoint[]) =>
       ps.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.volatility_pct).toFixed(1)} ${y(p.return_pct).toFixed(1)}`).join('')
 
-    const markers: HoverPoint[] = []
+    const labelAt = (m: HoverPoint, dx: number, dy: number): LabelPlace =>
+      dx < 0 || m.x > right - 80 ? { x: m.x - 12, y: m.y + dy, anchor: 'end' } : { x: m.x + dx, y: m.y + dy, anchor: 'start' }
+    const markers: (HoverPoint & { labelAt: LabelPlace })[] = []
     if (highestSharpe) {
       const m = place(highestSharpe, 'Highest Sharpe', '#ffffff')
       markers.push({
         ...m,
         name: 'highest_sharpe',
         text: `The most expected return for its risk with ${marketPct}% in the S&P 500, ignoring your limits.`,
-        labelBox: { left: m.x - 104, right: m.x, top: m.y - 18, bottom: m.y + 2 },
+        labelAt: labelAt(m, -12, -5),
       })
     }
-    if (current) markers.push({ ...place(current, 'Current', CURRENT_COLOR), name: 'current' })
-    if (optimized) markers.push({ ...place(optimized, marketPct === 100 ? 'Optimized: all S&P 500' : 'Optimized', OPTIMIZED_COLOR), name: 'optimized' })
+    if (current) {
+      const m = place(current, 'Current', CURRENT_COLOR)
+      markers.push({ ...m, name: 'current', labelAt: labelAt(m, 12, 13) })
+    }
+    if (optimized) {
+      const m = place(optimized, marketPct === 100 ? 'Optimized: all S&P 500' : 'Optimized', OPTIMIZED_COLOR)
+      markers.push({ ...m, name: 'optimized', labelAt: labelAt(m, 3, 24) })
+    }
     return {
       plot: { left: PLOT.left, right, top: PLOT.top, bottom },
       xTicks: h.ticks.map(t => ({ t, at: x(t) })),
@@ -152,7 +160,6 @@ export default function EfficientFrontierChart({
 
           {drawn.markers.map(m => {
             const best = m.name === 'highest_sharpe'
-            const nearRight = m.x > drawn.plot.right - 80
             return (
               <g key={m.name}>
                 <circle
@@ -162,9 +169,7 @@ export default function EfficientFrontierChart({
                   strokeWidth={best ? 1.75 : 1.5}
                 />
                 <text
-                  x={best || nearRight ? m.x - 12 : m.name === 'optimized' ? m.x + 3 : m.x + 12}
-                  y={best ? m.y - 5 : m.name === 'optimized' ? m.y + 24 : m.y + 13}
-                  textAnchor={best || nearRight ? 'end' : 'start'}
+                  x={m.labelAt.x} y={m.labelAt.y} textAnchor={m.labelAt.anchor}
                   fontSize="11.5" fontWeight="600"
                   fill={best ? 'rgba(255,255,255,0.7)' : m.color}
                   stroke="#10131a" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke"

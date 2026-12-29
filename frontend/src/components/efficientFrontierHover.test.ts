@@ -81,9 +81,17 @@ describe('pickFrontierHover', () => {
   })
 
   it('counts the label of a marker as the marker', () => {
-    const labelled = { ...maxSharpe, labelBox: { left: 290, right: 400, top: 60, bottom: 82 } }
-    expect(pickFrontierHover({ x: 300, y: 70 }, PLOT, [current, labelled], frontier)?.name).toBe('max_sharpe')
-    expect(pickFrontierHover({ x: 300, y: 70 }, PLOT, [current, maxSharpe], frontier)?.kind).toBe('frontier')
+    const labelled = { ...maxSharpe, labelAt: { x: 388, y: 75, anchor: 'end' as const } }
+    expect(pickFrontierHover({ x: 330, y: 70 }, PLOT, [current, labelled], frontier)?.name).toBe('max_sharpe')
+    expect(pickFrontierHover({ x: 330, y: 70 }, PLOT, [current, maxSharpe], frontier)?.kind).toBe('frontier')
+  })
+
+  it('reads a label as its own marker when another dot is closer, but a dot under a label as the dot', () => {
+    const optimized = { ...current, name: 'optimized', label: 'Optimized', x: 155, y: 188, labelAt: { x: 158, y: 212, anchor: 'start' as const } }
+    const both = [{ ...current, labelAt: { x: 212, y: 233, anchor: 'start' as const } }, optimized]
+    expect(pickFrontierHover({ x: 187, y: 208 }, PLOT, both, frontier)?.name).toBe('optimized')
+    expect(pickFrontierHover({ x: 250, y: 229 }, PLOT, both, frontier)?.name).toBe('current')
+    expect(pickFrontierHover({ x: 199, y: 215 }, PLOT, both, frontier)?.name).toBe('current')
   })
 })
 
